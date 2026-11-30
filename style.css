@@ -964,3 +964,57 @@ h2::before, h2::after { content: "✦"; font-family: Nunito, sans-serif; font-si
   .chsel.on .pframe canvas, .hardBtn.on .hk, .chsel.on::after, .mapsel.on::after { animation: none !important; }
   .mapsel .mprev canvas.preview { transition: none; }
 }
+
+/* ---------- Amigos ---------- */
+.fbadge {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 6px; margin-left: 4px;
+  border-radius: 999px; background: #e0506e; color: #fff; font-size: 12px; font-weight: 900; vertical-align: middle;
+  animation: newPulse 1.4s infinite;
+}
+.mycode {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 12px;
+  padding: 12px 14px; margin: 0 0 6px; border-radius: 14px; background: var(--accent-soft); border: 1px dashed var(--accent);
+}
+.mycode .sub { margin: 0; width: 100%; font-size: 13px; }
+.mycode b { font-size: clamp(28px, 9vw, 38px); font-weight: 900; letter-spacing: 6px; color: #574fc0; -webkit-user-select: text; user-select: text; }
+.mycode button { margin: 0; padding: 6px 12px; font-size: 14px; }
+.frAddRow { justify-content: center; }
+.frAddRow input { width: 150px; }
+.frhead { margin: 14px 0 6px; font-size: 15px; font-weight: 800; color: var(--text-2); text-align: left; }
+.frcount { color: var(--good); font-weight: 700; }
+.frlist, #frReqs { display: flex; flex-direction: column; gap: 6px; text-align: left; }
+#frReqs .frhead, .frlist .frhead { margin-bottom: 0; }
+.fr {
+  display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px;
+  background: var(--card); border: 1px solid var(--line);
+}
+.fr.req { background: #fff6dd; border-color: #e9cf86; }
+.fr .dot { flex: none; width: 11px; height: 11px; border-radius: 50%; background: #b9b2cf; }
+.fr.on .dot { background: #3cc47c; box-shadow: 0 0 0 3px rgba(60, 196, 124, .22); }
+.frname { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
+.frname b { color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.frname small { color: var(--text-3); font-size: 12px; }
+.fr.on .frname small { color: var(--good); font-weight: 700; }
+.fr button { margin: 0; padding: 6px 12px; font-size: 14px; flex: none; }
+.fr button.ghost { background: transparent; box-shadow: none; border-color: transparent; color: var(--text-3); }
+.fr button.ghost:hover { background: var(--card-hover); }
+.fr button.danger { color: #fff; background: var(--bad); border: none; box-shadow: 0 3px 0 #a8435b; }
+.frtag { font-size: 13px; font-weight: 800; color: var(--good); }
+#lobbyInvite { margin: 4px 0 8px; }
+#lobbyFriends { max-height: 38vh; overflow-y: auto; }
+
+#inviteCard {
+  position: fixed; z-index: 20; left: 50%; transform: translateX(-50%);
+  top: calc(env(safe-area-inset-top, 0px) + 12px);
+  width: min(440px, calc(100% - 32px)); padding: 12px 14px; border-radius: 16px;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px; justify-content: space-between;
+  background: rgba(22, 18, 43, .94); color: var(--moon); border: 1.5px solid #ffd75e;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .45), 0 0 24px rgba(255, 215, 94, .3);
+  animation: toastIn .3s ease-out;
+}
+#inviteCard .ictext { display: flex; align-items: center; gap: 10px; flex: 1 1 200px; font-size: 15px; text-align: left; }
+#inviteCard .ictext b { color: #ffd75e; }
+#inviteCard .icicon { font-size: 26px; animation: iconBob 1.2s infinite; }
+#inviteCard .icbtns { display: flex; gap: 6px; margin-left: auto; }
+#inviteCard button { margin: 0; padding: 8px 14px; }
+#inviteCard #invNo { background: transparent; color: var(--moon); border-color: rgba(200, 190, 255, .35); box-shadow: none; }

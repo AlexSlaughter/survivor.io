@@ -41,6 +41,15 @@ Elige **🌐 Online** en la pantalla de selección. **Hasta 4 jugadores**, y tod
 
 Funciona igual que el cooperativo local (nivel y oro compartidos, mejoras por turnos y reanimar), pero cada uno juega en su dispositivo con todos los controles. **Todos ganáis oro** para vuestras cuentas. Con más jugadores hay más enemigos y más resistentes, y se sube de nivel algo más rápido. Si alguien pierde la conexión, desaparece de la partida y el resto sigue.
 
+#### 👥 Amigos e invitaciones
+
+En el menú, **👥 Amigos** (con la sesión iniciada):
+
+- Cada cuenta tiene un **código de amigo de 6 caracteres**. Pásaselo a tus amigos o escribe el suyo y pulsa **➕ Añadir**: le llega una **solicitud** (con un aviso y un número rojo en el botón) que puede aceptar o rechazar.
+- En la lista se ve quién está **🟢 conectado** y hace cuánto entró cada uno. Para quitar a un amigo, toca **✕** dos veces.
+- Al **crear una sala**, debajo de los jugadores aparece la lista de tus amigos con un botón **📨 Invitar**. A tu amigo le sale un aviso arriba («X te invita a su partida online») con **🔗 Unirse**, y entra a la sala con su personaje elegido, sin escribir ningún código.
+- Las invitaciones caducan a los 10 minutos y se retiran solas al empezar la partida o al cerrar la sala. Durante una partida no salen avisos.
+
 Cómo funciona por dentro: el anfitrión se conecta directamente con cada invitado por **WebRTC** (una conexión por plaza). Firebase solo se usa para intercambiar el código de la sala, y esa sala se borra al empezar la partida. El anfitrión simula la partida y envía el estado unas 15 veces por segundo (hasta ~110 KB/s con la pantalla llena). El invitado mueve a su personaje en su propia pantalla, así no nota el retraso. Muchas redes no permiten la conexión directa: casi todos los **datos móviles** (las operadoras comparten una misma IP entre muchos clientes) y ciertas redes de empresa o universidad. En ese caso hace falta un servidor TURN (relé): configúralo en `window.TURN_SERVERS` dentro de `firebase-config.js` (por ejemplo, con el plan gratuito de metered.ca). Sin TURN, jugad conectados a una wifi.
 
 ### Ataque principal (armas)
@@ -201,7 +210,7 @@ El juego no incluye servidor propio. Las cuentas usan **Firebase**, el servicio 
 2. En la página del proyecto, pulsa el icono **Web** (`</>`) para registrar una app web. Copia los valores de `firebaseConfig` (`apiKey`, `authDomain`, `projectId`, `appId`) en **`firebase-config.js`**.
 3. Ve a **Authentication → Comenzar** y, en *Método de inicio de sesión*, activa **Google** y **Correo electrónico/contraseña**.
 4. En **Authentication → Configuración → Dominios autorizados**, añade el dominio donde publiques el juego (por ejemplo `alexslaughter.github.io`).
-5. Ve a **Firestore Database → Crear base de datos** (modo producción). En la pestaña **Reglas**, pega el contenido de **`firestore.rules`** y pulsa **Publicar**. Así cada jugador solo puede leer y escribir su propio progreso, y las salas online solo las gestionan sus jugadores.
+5. Ve a **Firestore Database → Crear base de datos** (modo producción). En la pestaña **Reglas**, pega el contenido de **`firestore.rules`** y pulsa **Publicar**. Así cada jugador solo puede leer y escribir su propio progreso, y las salas online solo las gestionan sus jugadores. Si ya tenías las reglas publicadas, **vuelve a pegarlas**: incluyen las de amigos e invitaciones (sin ellas, «👥 Amigos» da error de permisos).
 
 Los valores de `firebase-config.js` no son secretos y se pueden subir al repositorio; la seguridad la dan las reglas del paso 5. El plan gratuito de Firebase es de sobra para este juego.
 

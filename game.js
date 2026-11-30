@@ -5115,8 +5115,10 @@
   }
 
   // ---------- Menús ----------
-  const overlays = ['menu', 'help', 'account', 'select', 'shop', 'equip', 'roulette', 'lobby', 'levelup', 'pause', 'end'];
-  function showOnly(id) { for (const o of overlays) $(o).classList.toggle('hidden', o !== id); }
+  const overlays = ['menu', 'help', 'account', 'friends', 'select', 'shop', 'equip', 'roulette', 'lobby', 'levelup', 'pause', 'end'];
+  // Amigos: solicitudes e invitaciones que llegan en directo (ver «Amigos» más abajo).
+  const social = { uid: null, reqs: [], invites: [], friends: null, loading: false, unsub: [], timer: 0, dismissed: {}, seenReqs: null, confirm: null };
+  function showOnly(id) { for (const o of overlays) $(o).classList.toggle('hidden', o !== id); updateInviteCard(); }
 
   function refreshGold() { document.querySelectorAll('.goldAmt').forEach(el => { el.textContent = S.gold; }); }
 
@@ -6045,7 +6047,7 @@
   addEventListener('resize', () => { if (G && G.online === 'guest') Net.send({ t: 'view', vw: VW, vh: VH }); });
 
   function myName() { return (Cloud.user && Cloud.user.name) || 'Jugador'; }
-  function myHello() { return { t: 'hello', name: myName(), char: S.char, up: S.up, items: S.items, equip: S.equip, vw: VW, vh: VH }; }
+  function myHello() { return { t: 'hello', uid: Cloud.user ? Cloud.user.uid : '', name: myName(), char: S.char, up: S.up, items: S.items, equip: S.equip, vw: VW, vh: VH }; }
 
   function lobbyStatus(text, err) {
     const el = $('lobbyStatus');
@@ -6073,6 +6075,7 @@
         (r ? `${esc(r.name)} — ${esc(charById(r.char).name)}` : '<span class="sub">plaza libre…</span>') + '</div>');
     }
     $('lobbyPlayers').innerHTML = out.join('');
+    renderLobbyFriends();
     const guests = host ? Object.keys(lobby.remotes).length : 0;
     $('lobbyStart').classList.toggle('hidden', !(host && guests > 0));
     if (host && guests > 0 && !G) lobbyStatus(`Jugadores: ${guests + 1}/${Net.MAX_PLAYERS}. Pulsa «¡Comenzar!» cuando estéis listos, o espera a más amigos.`);
@@ -6081,7 +6084,7 @@
   function onHello(m, slot) {
     if (!lobby) lobby = { role: Net.role, remotes: {}, roster: [] };
     if (lobby.role === 'host') {
-      lobby.remotes[slot] = { name: String(m.name || 'Jugador').slice(0, 40), char: m.char, up: m.up || {}, gear: sanitizeGear(m.items, m.equip), vw: +m.vw || 0, vh: +m.vh || 0 };
+      lobby.remotes[slot] = { uid: String(m.uid || ''), name: String(m.name || 'Jugador').slice(0, 40), char: m.char, up: m.up || {}, gear: sanitizeGear(m.items, m.equip), vw: +m.vw || 0, vh: +m.vh || 0 };
       sendRoster();
       if ((state === 'over' || state === 'win') && lastOnline === 'host') $('retryBtn').classList.remove('hidden');
     } else lobbyStatus(`Conectado con ${String(m.name || 'el anfitrión')}. Esperando a que empiece la partida…`);
@@ -6098,13 +6101,15 @@
       if (!code) return;
       $('lobbyCode').textContent = code;
       $('lobbyCode').classList.remove('hidden');
+      lobby.code = code;
+      loadFriends();
     } catch (e) {
       lobbyStatus('No se pudo crear la sala: ' + Cloud.message(e), true);
     }
   }
 
-  async function joinRoom() {
-    const code = $('joinCode').value.trim().toUpperCase();
+  async function joinRoom(invited) {
+    const code = typeof invited === 'string' ? invited : $('joinCode').value.trim().toUpperCase();
     if (!/^[A-Z0-9]{5}$/.test(code)) {
       $('onlineMsg').textContent = 'Escribe el código de 5 caracteres de la sala.';
       $('onlineMsg').classList.add('err');
@@ -6125,8 +6130,9 @@
     if (!lobby) return;
     const slots = Net.openSlots().filter(k => lobby.remotes[k]);
     if (!slots.length) return;
-    // Ya no entra nadie más: se borra la sala y se cierran las plazas libres.
+    // Ya no entra nadie más: se borra la sala, se cierran las plazas libres y se retiran las invitaciones.
     Net.closeRoom();
+    withdrawInvites();
     const rs = slots.map(k => lobby.remotes[k]);
     const online = {
       map: S.map,
@@ -6188,8 +6194,196 @@
   }
 
   function leaveOnline() {
+    withdrawInvites();
     Net.close();
     lobby = null; lastOnline = null;
+  }
+
+  // ---------- Amigos ----------
+  // Cada jugador con cuenta tiene un código de amigo de 6 caracteres. Los amigos aparecen en la
+  // sala online para invitarlos con un toque; al invitado le sale un aviso con «Unirse».
+  const INVITE_MS = 10 * 60 * 1000; // una invitación caduca a los 10 minutos
+  const inGame = () => ['play', 'levelup', 'paused', 'countdown'].includes(state);
+  const socialOn = () => !!(Cloud.configured && Cloud.user && Cloud.social);
+
+  function stopSocial() {
+    social.unsub.forEach(u => { try { u(); } catch (e) { /* nada */ } });
+    social.unsub = []; clearInterval(social.timer);
+    Object.assign(social, { uid: null, reqs: [], invites: [], friends: null, seenReqs: null, confirm: null });
+    if (Cloud.social) Cloud.social.reset();
+    updateFriendsBadge(); updateInviteCard();
+  }
+  async function startSocial() {
+    const uid = Cloud.user.uid;
+    social.uid = uid;
+    try { await Cloud.social.ensure(); }
+    catch (e) { if (social.uid === uid) { social.error = Cloud.message(e); renderFriends(); } return; }
+    if (social.uid !== uid) return;
+    social.error = '';
+    social.unsub.push(Cloud.social.watchRequests(list => {
+      // Aviso cuando llega una solicitud nueva (no las que ya estaban al entrar).
+      if (social.seenReqs && !inGame()) {
+        const nw = list.find(r => !social.seenReqs[r.uid]);
+        if (nw) { toast(`👥 ${nw.name || 'Alguien'} quiere ser tu amigo`, true); Sound.play('click'); }
+      }
+      social.seenReqs = Object.fromEntries(list.map(r => [r.uid, 1]));
+      social.reqs = list;
+      updateFriendsBadge(); renderFriends();
+    }));
+    social.unsub.push(Cloud.social.watchFriends(() => loadFriends()));
+    social.unsub.push(Cloud.social.watchInvites(list => {
+      const fresh = list.filter(i => Date.now() - i.at < INVITE_MS);
+      const nw = fresh.find(i => !social.invites.some(o => o.uid === i.uid && o.room === i.room));
+      social.invites = fresh;
+      if (nw && !inGame()) Sound.play('level');
+      updateInviteCard();
+    }));
+    // Señal de «conectado» cada minuto y refresco de quién está conectado.
+    social.timer = setInterval(() => {
+      if (document.hidden || !socialOn()) return;
+      Cloud.social.ping().catch(() => {});
+      if (!$('friends').classList.contains('hidden') || (lobby && lobby.code && !G)) loadFriends();
+      social.invites = social.invites.filter(i => Date.now() - i.at < INVITE_MS);
+      updateInviteCard();
+    }, 60000);
+    renderFriends();
+  }
+  addEventListener('cloud', () => {
+    const uid = Cloud.user ? Cloud.user.uid : null;
+    if (uid === social.uid) return;
+    stopSocial();
+    if (uid && Cloud.social) startSocial();
+  });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && socialOn() && Cloud.social.code) Cloud.social.ping().catch(() => {}); });
+
+  async function loadFriends() {
+    if (!socialOn() || social.loading) return;
+    social.loading = true;
+    try { social.friends = await Cloud.social.friends(); }
+    catch (e) { social.error = Cloud.message(e); }
+    social.loading = false;
+    renderFriends(); renderLobbyFriends();
+  }
+
+  function updateFriendsBadge() {
+    const n = social.reqs.length, b = $('friendsBadge');
+    b.textContent = n; b.classList.toggle('hidden', !n);
+  }
+  function seenText(f) {
+    if (f.online) return 'Conectado';
+    if (!f.seen) return 'Desconectado';
+    const m = Math.floor((Date.now() - f.seen) / 60000);
+    return m < 60 ? `Hace ${Math.max(1, m)} min` : m < 1440 ? `Hace ${Math.floor(m / 60)} h` : `Hace ${Math.floor(m / 1440)} d`;
+  }
+  const friendRow = (f, btn) => `<div class="fr${f.online ? ' on' : ''}"><span class="dot"></span>` +
+    `<span class="frname"><b>${esc(f.name)}</b><small>${seenText(f)}</small></span>${btn}</div>`;
+
+  function frMsg(text, err) { const m = $('frMsg'); m.textContent = text; m.classList.toggle('err', !!err); }
+  function renderFriends() {
+    const ok = socialOn();
+    $('frNeedLogin').classList.toggle('hidden', ok);
+    $('frBody').classList.toggle('hidden', !ok);
+    if (!ok) return;
+    $('frMyCode').textContent = Cloud.social.code || '······';
+    $('frReqs').innerHTML = social.reqs.length ? '<h3 class="frhead">Solicitudes</h3>' + social.reqs.map(r =>
+      `<div class="fr req"><span class="frname"><b>${esc(r.name || 'Jugador')}</b><small>quiere ser tu amigo</small></span>` +
+      `<button class="primary" data-acc="${esc(r.uid)}">✔ Aceptar</button><button data-dec="${esc(r.uid)}" aria-label="Rechazar">✕</button></div>`).join('') : '';
+    const fs = social.friends;
+    const n = fs ? fs.filter(f => f.online).length : 0;
+    $('frList').innerHTML = `<h3 class="frhead">Tus amigos${fs && fs.length ? ` · <span class="frcount">${n} conectado${n === 1 ? '' : 's'}</span>` : ''}</h3>` +
+      (social.error && !fs ? `<p class="msg err">${esc(social.error)}</p>` :
+        !fs ? '<p class="sub">Cargando…</p>' :
+        !fs.length ? '<p class="sub">Todavía no tienes amigos añadidos. ¡Comparte tu código!</p>' :
+        fs.map(f => friendRow(f, social.confirm === f.uid
+          ? `<button class="danger" data-rm="${esc(f.uid)}">¿Quitar?</button>`
+          : `<button class="ghost" data-rm="${esc(f.uid)}" aria-label="Quitar amigo">✕</button>`)).join(''));
+  }
+
+  // Lista de amigos dentro de la sala (solo el anfitrión, cuando ya tiene código).
+  function renderLobbyFriends() {
+    const box = $('lobbyInvite');
+    const show = !!(lobby && lobby.role === 'host' && lobby.code && socialOn() && !G);
+    box.classList.toggle('hidden', !show);
+    if (!show) return;
+    const fs = social.friends, inv = lobby.invited || {};
+    const inRoom = new Set(Object.values(lobby.remotes).map(r => r.uid).filter(Boolean));
+    $('lobbyFriends').innerHTML = !fs ? '<p class="sub">Cargando amigos…</p>'
+      : !fs.length ? '<p class="sub">Aún no tienes amigos. Añádelos en <b>👥 Amigos</b> con su código, o pásales el código de la sala.</p>'
+      : fs.map(f => friendRow(f, inRoom.has(f.uid) ? '<span class="frtag">✔ En la sala</span>'
+          : inv[f.uid] ? `<button class="ghost" data-inv="${esc(f.uid)}" disabled>✔ Invitado</button>`
+          : `<button class="primary" data-inv="${esc(f.uid)}">📨 Invitar</button>`)).join('');
+  }
+
+  async function inviteFriend(uid) {
+    if (!lobby || !lobby.code) return;
+    const f = (social.friends || []).find(x => x.uid === uid);
+    lobby.invited = lobby.invited || {};
+    lobby.invited[uid] = true;
+    renderLobbyFriends();
+    try {
+      await Cloud.social.invite(uid, lobby.code);
+      toast(`📨 Invitación enviada a ${f ? f.name : 'tu amigo'}`, true);
+    } catch (e) {
+      if (lobby && lobby.invited) delete lobby.invited[uid];
+      renderLobbyFriends();
+      lobbyStatus('No se pudo invitar: ' + Cloud.message(e), true);
+      Sound.play('error');
+    }
+  }
+  // Al empezar la partida o salir de la sala, se borran las invitaciones pendientes.
+  function withdrawInvites() {
+    if (!lobby || !lobby.invited || !socialOn()) return;
+    for (const uid of Object.keys(lobby.invited)) Cloud.social.uninvite(uid).catch(() => {});
+    lobby.invited = {};
+  }
+
+  // Aviso flotante «X te invita a su partida» (no sale durante una partida).
+  function updateInviteCard() {
+    const card = $('inviteCard');
+    if (!card) return;
+    const inv = socialOn() && !inGame() && social.invites
+      .filter(i => !social.dismissed[i.uid + i.room] && !(lobby && lobby.code === i.room))
+      .sort((a, b) => b.at - a.at)[0];
+    if (!inv) { card.classList.add('hidden'); card.dataset.key = ''; return; }
+    const key = inv.uid + inv.room;
+    if (card.dataset.key === key && !card.classList.contains('hidden')) return;
+    card.dataset.key = key;
+    card.innerHTML = `<div class="ictext"><span class="icicon">📨</span><span><b>${esc(inv.name)}</b> te invita a su partida online</span></div>` +
+      `<div class="icbtns"><button class="primary" id="invJoin">🔗 Unirse</button><button id="invNo" aria-label="Ignorar">✕</button></div>`;
+    card.classList.remove('hidden');
+    card.style.animation = 'none'; void card.offsetWidth; card.style.animation = '';
+    $('invJoin').onclick = () => {
+      Sound.init(); Sound.play('click');
+      social.dismissed[key] = true;
+      Cloud.social.dropInvite(inv.uid).catch(() => {});
+      if (Net.role) leaveOnline();
+      S.mode = 'online'; save();
+      joinRoom(inv.room);
+    };
+    $('invNo').onclick = () => {
+      Sound.play('click');
+      social.dismissed[key] = true;
+      Cloud.social.dropInvite(inv.uid).catch(() => {});
+      updateInviteCard();
+    };
+  }
+
+  async function addFriend() {
+    const code = $('frAdd').value.trim().toUpperCase();
+    if (!/^[A-Z0-9]{6}$/.test(code)) { frMsg('El código de amigo tiene 6 caracteres.', true); Sound.play('error'); return; }
+    frMsg('Buscando…');
+    try {
+      const r = await Cloud.social.add(code);
+      $('frAdd').value = '';
+      frMsg(r === 'accepted' ? '✔ ¡Ya sois amigos!' : '✔ Solicitud enviada. Cuando la acepte, aparecerá en tu lista.');
+      Sound.play('buy');
+      if (r === 'accepted') loadFriends();
+    } catch (e) { frMsg(Cloud.message(e), true); Sound.play('error'); }
+  }
+  function openFriends() {
+    frMsg(''); social.confirm = null;
+    renderFriends(); showOnly('friends');
+    loadFriends();
   }
 
   // ---------- Flujo de partida ----------
@@ -6424,6 +6618,45 @@
     S.mode = b.dataset.m; save(); renderSelect();
   }));
   click('accountBtn', () => { setMsg(''); renderAccount(); showOnly('account'); });
+  click('friendsBtn', openFriends);
+  click('frLoginBtn', () => { setMsg(''); renderAccount(); showOnly('account'); });
+  click('frAddBtn', addFriend);
+  $('frAdd').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addFriend(); } });
+  $('frAdd').addEventListener('input', e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); });
+  click('frCopy', () => {
+    const c = Cloud.social && Cloud.social.code;
+    if (!c) return;
+    const done = () => frMsg('✔ Código copiado: ' + c);
+    if (navigator.clipboard) navigator.clipboard.writeText(c).then(done, () => frMsg('Tu código: ' + c));
+    else frMsg('Tu código: ' + c);
+  });
+  $('frReqs').addEventListener('click', async e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    Sound.play('click');
+    b.disabled = true;
+    try {
+      if (b.dataset.acc) { await Cloud.social.accept(b.dataset.acc); frMsg('✔ ¡Ya sois amigos!'); loadFriends(); }
+      else if (b.dataset.dec) await Cloud.social.decline(b.dataset.dec);
+    } catch (err) { b.disabled = false; frMsg(Cloud.message(err), true); }
+  });
+  $('frList').addEventListener('click', async e => {
+    const b = e.target.closest('button[data-rm]');
+    if (!b) return;
+    Sound.play('click');
+    const uid = b.dataset.rm;
+    // Hay que tocar dos veces para quitar a un amigo.
+    if (social.confirm !== uid) { social.confirm = uid; renderFriends(); return; }
+    social.confirm = null;
+    try { await Cloud.social.remove(uid); frMsg('Amigo eliminado.'); loadFriends(); }
+    catch (err) { frMsg(Cloud.message(err), true); }
+  });
+  $('lobbyFriends').addEventListener('click', e => {
+    const b = e.target.closest('button[data-inv]');
+    if (!b || b.disabled) return;
+    Sound.init(); Sound.play('click');
+    inviteFriend(b.dataset.inv);
+  });
   click('startBtn', start);
   click('hardBtn', () => { S.hard = !S.hard; save(); renderSelect(); });
   click('retryBtn', retry);

@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@600;700;800&family=Nunito:wght@400;600;700;800;900&display=swap">
-  <link rel="stylesheet" href="style.css?v=202611301600">
+  <link rel="stylesheet" href="style.css?v=202611301800">
 </head>
 <body>
   <canvas id="game"></canvas>
@@ -21,6 +21,7 @@
   <div id="toast" class="hidden"></div>
   <div id="deathAlert" class="hidden"></div>
   <div id="chestPops"></div>
+  <div id="inviteCard" class="hidden" role="alert"></div>
   <div id="countdown" class="hidden" aria-live="assertive"></div>
 
   <!-- Menú principal -->
@@ -42,6 +43,7 @@
           <button id="shopBtn">🛒 Tienda</button>
           <button id="helpBtn">❓ Cómo jugar</button>
           <button id="accountBtn">👤 Cuenta</button>
+          <button id="friendsBtn">👥 Amigos <span id="friendsBadge" class="fbadge hidden"></span></button>
         </div>
       </div>
       <p id="bestTime" class="best"></p>
@@ -64,7 +66,7 @@
         <li>🎒 En <b>Equipo</b> te pones un arma, casco, pecho, botas y amuleto. Se consiguen en <b>cofres con ruleta</b> (que se compran con oro) y como botín de los jefes, y se mejoran con oro.</li>
         <li>🪙 Gana oro en cada partida y gástalo en la <b>tienda</b>, en nuevos <b>personajes</b> y desbloquea <b>mapas</b> más difíciles.</li>
         <li>👥 <b>Cooperativo local</b>: J1 juega con WASD y J2 con las flechas, con un mando cada uno, o en una pantalla táctil. La pantalla se parte en dos y cada uno ve a su personaje en el centro. Cada jugador tiene su experiencia y su nivel (sube con los cristales que recoge él); el oro es compartido y podéis reanimaros.</li>
-        <li>🌐 <b>Online</b>: con la sesión iniciada, uno crea una sala y hasta 3 amigos se unen con su código de 5 letras. Cada uno juega en su dispositivo, con su personaje en el centro y su propio nivel. Cuantos más jugadores, más enemigos.</li>
+        <li>🌐 <b>Online</b>: con la sesión iniciada, uno crea una sala y hasta 3 amigos se unen con su código de 5 letras, o los invitas directamente desde la sala si los tienes en <b>👥 Amigos</b>. Cada uno juega en su dispositivo, con su personaje en el centro y su propio nivel. Cuantos más jugadores, más enemigos.</li>
         <li>⏸ <b>P</b> / <b>Esc</b> / <b>Start</b> para pausar. Teclas <b>1-4</b> (o A/B/X/Y en el mando) para elegir mejoras.</li>
       </ul>
       <div class="actions"><button class="back">Volver</button></div>
@@ -108,6 +110,33 @@
     </div>
   </div>
 
+  <!-- Amigos -->
+  <div id="friends" class="overlay hidden">
+    <div class="panel">
+      <h2>👥 Amigos</h2>
+      <div id="frNeedLogin" class="hidden">
+        <p class="sub">Inicia sesión para añadir amigos e invitarlos a tus partidas online.</p>
+        <button id="frLoginBtn">👤 Iniciar sesión</button>
+      </div>
+      <div id="frBody" class="hidden">
+        <div class="mycode">
+          <span class="sub">Tu código de amigo</span>
+          <b id="frMyCode">······</b>
+          <button id="frCopy">📋 Copiar</button>
+        </div>
+        <p class="sub">Pásaselo a tus amigos, o escribe aquí el suyo:</p>
+        <div class="joinrow frAddRow">
+          <input id="frAdd" maxlength="6" placeholder="CÓDIGO" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Código de amigo">
+          <button id="frAddBtn" class="primary">➕ Añadir</button>
+        </div>
+        <p id="frMsg" class="msg"></p>
+        <div id="frReqs"></div>
+        <div id="frList" class="frlist"></div>
+      </div>
+      <div class="actions"><button class="back">Volver</button></div>
+    </div>
+  </div>
+
   <!-- Selección de personaje y mapa -->
   <div id="select" class="overlay hidden">
     <div class="panel wide">
@@ -134,7 +163,7 @@
           <button id="onlineLoginBtn">👤 Iniciar sesión</button>
         </div>
         <div id="onlineActions" class="hidden">
-          <p class="sub">Uno crea la sala y pasa el código a sus amigos. <b>Hasta 4 jugadores.</b></p>
+          <p class="sub">Uno crea la sala e <b>invita a sus amigos</b> desde ella (o les pasa el código). <b>Hasta 4 jugadores.</b></p>
           <div class="onlinegrid">
             <button id="hostBtn" class="primary">🏠 Crear sala</button>
             <div class="joinrow">
@@ -209,6 +238,10 @@
       <div id="lobbyCode" class="roomcode hidden"></div>
       <p id="lobbyStatus" class="msg"></p>
       <div id="lobbyPlayers" class="lobbyplayers"></div>
+      <div id="lobbyInvite" class="hidden">
+        <h3 class="frhead">📨 Invitar amigos</h3>
+        <div id="lobbyFriends" class="frlist"></div>
+      </div>
       <div class="actions">
         <button id="lobbyCancel">Salir</button>
         <button id="lobbyStart" class="primary hidden">¡Comenzar!</button>
@@ -256,10 +289,10 @@
   </div>
 
   <script src="firebase-config.js?v=202611220900"></script>
-  <script src="cloud.js?v=202611220900"></script>
+  <script src="cloud.js?v=202611301800"></script>
   <script src="net.js?v=202611220900"></script>
   <script src="data.js?v=202611262000"></script>
   <script src="audio.js?v=202611251200"></script>
-  <script src="game.js?v=202611301600"></script>
+  <script src="game.js?v=202611301800"></script>
 </body>
 </html>
