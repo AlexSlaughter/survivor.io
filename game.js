@@ -1299,13 +1299,15 @@
   }
 
   function describe(p, o) {
-    if (o.k === 'heal') return { icon: '🍖', title: 'Festín', lvl: '', isNew: false, desc: 'Recupera 40 de vida.', hint: '' };
+    // kind/cur/max/evo sirven para pintar la tarjeta (color por tipo y barra de niveles).
+    if (o.k === 'heal') return { icon: '🍖', title: 'Festín', lvl: '', isNew: false, desc: 'Recupera 40 de vida.', hint: '', kind: 'heal' };
     if (o.k === 'w' || o.k === 'nw') {
       const d = WEAPONS[o.id], w = hasWeapon(p, o.id), nl = w ? w.lvl + 1 : 1, ps = d.evo && PASSIVES[d.evo];
       return {
         icon: d.icon, title: d.name, lvl: w ? `Nv. ${nl}` : '¡Nuevo!', isNew: !w,
         desc: w ? d.up[nl - 2] : d.desc,
         hint: nl === WMAX && ps ? `Evoluciona con ${ps.icon} ${ps.name}` : d.main ? 'Ataque principal' : '',
+        kind: 'w', cur: nl, max: WMAX, evo: !!(nl === WMAX && ps),
       };
     }
     const d = PASSIVES[o.id], l = p.passives[o.id] || 0;
@@ -1313,6 +1315,7 @@
     return {
       icon: d.icon, title: d.name, lvl: l ? `Nv. ${l + 1}` : '¡Nuevo!', isNew: !l, desc: d.desc,
       hint: evoW.length ? `Objeto clave de ${evoW.map(k => WEAPONS[k].icon + ' ' + WEAPONS[k].name).join(' y ')}` : '',
+      kind: 'p', cur: l + 1, max: d.max,
     };
   }
 
@@ -1327,13 +1330,26 @@
   function renderChoices(titleHtml, descs, onPick, rerolls = 0) {
     $('lvTitle').innerHTML = titleHtml;
     const box = $('choices');
+    choicesRender++;
+    box.classList.remove('picking');
     box.innerHTML = '';
     descs.forEach((d, i) => {
       const b = document.createElement('button');
-      b.className = 'card';
+      const kind = d.kind || 'w';
+      b.className = `card k-${kind}${d.isNew ? ' is-new' : ''}${d.evo ? ' is-evo' : ''}`;
+      b.style.setProperty('--i', i);
+      // Barra de niveles: los ya conseguidos llenos y el que se gana ahora brillando.
+      let pips = '';
+      if (d.max > 1 && d.cur) {
+        for (let n = 1; n <= d.max; n++) pips += `<span class="cpip${n < d.cur ? ' full' : n === d.cur ? ' next' : ''}"></span>`;
+        pips = `<div class="cpips" aria-label="Nivel ${d.cur} de ${d.max}">${pips}</div>`;
+      }
+      const tag = d.evo ? '⭐ Evoluciona' : kind === 'heal' ? 'Curación' : kind === 'p' ? 'Objeto' : 'Arma';
       b.innerHTML =
-        `<span class="key">${i + 1}</span><div class="icon">${d.icon}</div>` +
-        `<div><div class="title">${d.title}<span class="lvl${d.isNew ? ' new' : ''}">${d.lvl}</span></div>` +
+        `<span class="key">${i + 1}</span><span class="ktag">${tag}</span>` +
+        `<div class="icon"><span>${d.icon}</span></div>` +
+        `<div class="body"><div class="title">${d.title}</div>` +
+        (d.lvl ? `<span class="lvl${d.isNew ? ' new' : ''}">${d.lvl}</span>` : '') + pips +
         `<div class="desc">${d.desc}</div>${d.hint ? `<div class="hint">${d.hint}</div>` : ''}</div>`;
       b.addEventListener('click', () => onPick(i));
       box.appendChild(b);
@@ -1352,6 +1368,8 @@
   }
   function showWaiting(text, color) {
     $('lvTitle').innerHTML = `<span style="color:${color || '#6c62c4'}">${text}</span>`;
+    choicesRender++;
+    $('choices').classList.remove('picking');
     $('choices').innerHTML = '<p class="sub waiting">⏳</p>';
     showOnly('levelup');
   }
@@ -1400,7 +1418,7 @@
 
   // Vuelve a sortear las mejoras que se están eligiendo en esta pantalla (si aún le queda el cambio).
   function rerollPick() {
-    if (state !== 'levelup' || !G) return;
+    if (state !== 'levelup' || !G || pickAnim) return;
     if (G.online === 'guest') {
       if (!G.guestOpts || !(G.guestRr > 0)) return;
       Sound.play('click');
@@ -1421,9 +1439,30 @@
   }
 
   // Elige la mejora i (teclas 1-4, botones del mando o toque), si le toca a esta pantalla.
+  // Antes de aplicarla, la tarjeta elegida hace una animación y las demás se apartan.
+  let pickAnim = 0, choicesRender = 0;
+  function canPick(i) {
+    if (state !== 'levelup' || !G) return false;
+    if (G.online === 'guest') return !!(G.guestOpts && G.guestOpts[i]);
+    const p = G.online === 'host' ? G.p : G.chooserP;
+    return !!(p && p.opts && p.opts[i]);
+  }
   function pickIndex(i) {
-    if (state !== 'levelup' || !G) return;
-    if (G.online === 'guest') { if (G.guestOpts && G.guestOpts[i]) guestChoose(i); return; }
+    if (pickAnim || !canPick(i)) return;
+    const box = $('choices'), cards = box.querySelectorAll('.card');
+    if (!cards[i]) { doPick(i); return; }
+    const reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const token = choicesRender;
+    box.classList.add('picking');
+    cards.forEach((c, k) => c.classList.add(k === i ? 'picked' : 'dismissed'));
+    pickAnim = setTimeout(() => {
+      pickAnim = 0;
+      // Si mientras tanto se pintaron otras opciones (p. ej. llegó un mensaje online), no se aplica.
+      if (token === choicesRender && canPick(i)) doPick(i);
+    }, reduced ? 120 : 480);
+  }
+  function doPick(i) {
+    if (G.online === 'guest') { guestChoose(i); return; }
     const p = G.online === 'host' ? G.p : G.chooserP;
     if (p) choose(p, i);
   }
@@ -5168,13 +5207,17 @@
     for (const ch of CHARS) {
       const owned = S.chars.includes(ch.id);
       const b = document.createElement('button');
-      b.className = 'sel' + (S[slotKey] === ch.id ? ' on' : '') + (owned ? '' : ' locked');
-      b.appendChild(portrait(ch));
+      b.className = 'sel chsel' + (S[slotKey] === ch.id ? ' on' : '') + (owned ? '' : ' locked');
+      const pf = document.createElement('div');
+      pf.className = 'pframe';
+      pf.appendChild(portrait(ch));
+      if (!owned) pf.insertAdjacentHTML('beforeend', '<span class="plock">🔒</span>');
+      b.appendChild(pf);
       b.insertAdjacentHTML('beforeend',
         `<div class="nm">${ch.name}</div><div class="tt">${ch.title}</div>` +
         `<div class="ds">${ch.desc}</div>` +
-        (ch.ult ? `<div class="ds"><b>${ch.ult.icon} Ulti: ${ch.ult.name}.</b> ${ch.ult.desc}</div>` : '') +
-        (owned ? '' : `<div class="cost${S.gold >= ch.cost ? '' : ' no'}">🔒 🪙 ${ch.cost}</div>`));
+        (ch.ult ? `<div class="ult"><b>${ch.ult.icon} Ulti: ${ch.ult.name}</b><span>${ch.ult.desc}</span></div>` : '') +
+        (owned ? '' : `<div class="cost${S.gold >= ch.cost ? ' can' : ' no'}">${S.gold >= ch.cost ? 'Desbloquear' : '🔒'} · 🪙 ${ch.cost}</div>`));
       b.addEventListener('click', () => {
         if (!owned) {
           if (S.gold < ch.cost) { bump(b); return; }
@@ -5199,7 +5242,8 @@
     $('mapTitle').textContent = mode === 'online' ? 'Elige mapa (lo decide quien crea la sala)' : 'Elige mapa';
     const hb = $('hardBtn');
     hb.classList.toggle('on', !!S.hard);
-    hb.textContent = S.hard ? '💀 Hardcore: ACTIVADO' : '💀 Hardcore: desactivado';
+    hb.setAttribute('aria-pressed', !!S.hard);
+    hb.innerHTML = `<span class="hk">💀</span><span class="ht"><b>Modo Hardcore</b><small>${S.hard ? 'ACTIVADO' : 'desactivado'}</small></span><span class="sw" aria-hidden="true"><i></i></span>`;
     $('hardInfo').innerHTML = (S.hard
       ? `Enemigos +${Math.round((HARDCORE.hp - 1) * 100)}% vida y +${Math.round((HARDCORE.dmg - 1) * 100)}% daño, más numerosos, jefes más duros y <b>sin Renacer</b>.`
       : 'Actívalo para un reto mucho más difícil.') +
@@ -5219,14 +5263,26 @@
     for (const m of MAPS) {
       const open = mapUnlocked(m);
       const b = document.createElement('button');
-      b.className = 'sel' + (S.map === m.id ? ' on' : '') + (open ? '' : ' locked');
+      b.className = 'sel mapsel' + (S.map === m.id ? ' on' : '') + (open ? '' : ' locked');
       const best = S.best[m.id] || 0;
-      const req = m.unlock ? `🔒 Sobrevive ${fmtTime(m.unlock.time)} en ${mapById(m.unlock.map).name}` : '';
-      const diff = m.hp > 1 ? `Enemigos +${Math.round((m.hp - 1) * 100)}% vida · Oro ×${m.gold}` : 'Dificultad normal · Oro ×1';
+      const req = m.unlock ? `Sobrevive ${fmtTime(m.unlock.time)} en ${mapById(m.unlock.map).name}` : '';
+      // Dificultad de 1 a 5 según la vida extra de los enemigos (de ×1 a ×2,5).
+      const lv = Math.max(1, Math.min(5, 1 + Math.round((m.hp - 1) / 1.5 * 4)));
+      let bar = '';
+      for (let i = 1; i <= 5; i++) bar += `<i class="${i <= lv ? 'f' + lv : ''}"></i>`;
+      b.title = m.hp > 1 ? `Enemigos +${Math.round((m.hp - 1) * 100)}% vida · Oro ×${m.gold}` : 'Dificultad normal · Oro ×1';
       b.innerHTML =
-        `<div class="nm">${m.name}</div><div class="ds">${m.desc}</div><div class="wp">${diff}</div>` +
-        (open ? `<div class="tt">${best ? `Mejor: ${fmtTime(best)}${S.wins[m.id] ? ' 👑' : ''}${(S.hwins || {})[m.id] ? ' 💀' : ''}` : 'Sin jugar'}</div>` : `<div class="cost no">${req}</div>`);
-      b.prepend(mapPreview(m));
+        `<div class="nm">${m.name}</div><div class="ds">${m.desc}</div>` +
+        `<div class="mstats"><span class="mdiff" aria-label="Dificultad ${lv} de 5">${bar}</span>` +
+        `<span class="mchip hp">❤ ${m.hp > 1 ? '+' + Math.round((m.hp - 1) * 100) + '%' : 'Normal'}</span>` +
+        `<span class="mchip gd">🪙 ×${m.gold}</span></div>` +
+        (open ? `<div class="mbest${best ? '' : ' none'}">${best ? `⏱ Mejor: <b>${fmtTime(best)}</b>${S.wins[m.id] ? ' 👑' : ''}${(S.hwins || {})[m.id] ? ' 💀' : ''}` : 'Sin jugar'}</div>`
+          : `<div class="cost no">🔒 ${req}</div>`);
+      const pv = document.createElement('div');
+      pv.className = 'mprev';
+      pv.appendChild(mapPreview(m));
+      if (!open) pv.insertAdjacentHTML('beforeend', '<span class="plock">🔒</span>');
+      b.prepend(pv);
       b.addEventListener('click', () => {
         if (!open) { bump(b); return; }
         Sound.play('click');
@@ -5575,14 +5631,14 @@
     for (const it of SHOP) {
       const l = upLvl(it.id), maxed = l >= it.max, cost = shopCost(it);
       const d = document.createElement('div');
-      d.className = 'sel shopitem';
+      d.className = `sel shopitem${maxed ? ' maxed' : ''}`;
       let pips = '';
       for (let i = 0; i < it.max; i++) pips += `<span class="pip${i < l ? ' full' : ''}"></span>`;
-      d.innerHTML = `<div class="ic">${it.icon}</div><div class="nm">${it.name}</div><div class="ds">${it.desc}</div><div class="pips">${pips}</div>`;
+      d.innerHTML = `<span class="slv">${maxed ? 'MÁX' : `Nv. ${l}/${it.max}`}</span><div class="ic"><span>${it.icon}</span></div><div class="nm">${it.name}</div><div class="ds">${it.desc}</div><div class="pips">${pips}</div>`;
       const b = document.createElement('button');
       b.textContent = maxed ? 'MÁX' : `🪙 ${cost}`;
       b.disabled = maxed;
-      if (!maxed && S.gold < cost) b.style.opacity = '.6';
+      b.className = maxed ? 'maxbtn' : S.gold < cost ? 'poor' : 'buy';
       b.addEventListener('click', () => {
         if (maxed) return;
         if (S.gold < cost) { bump(d); return; }
@@ -6110,9 +6166,11 @@
     } else if (playing && G.online === 'guest') {
       state = 'over';
       releaseJoys(); Sound.stopMusic(); Sound.resume();
+      $('end').classList.remove('win');
+      $('end').classList.add('lose');
       $('endTitle').textContent = 'Conexión perdida';
-      $('endTitle').style.color = '#d2607a';
-      $('endStats').innerHTML = 'Se ha perdido la conexión con el anfitrión.';
+      $('endTitle').style.color = '';
+      $('endStats').innerHTML = '<div class="ehero"><div class="emedal"><span>🔌</span></div><p class="esub">Se ha perdido la conexión con el anfitrión.</p></div>';
       $('retryBtn').classList.add('hidden');
       $('pauseBtn').classList.add('hidden');
       showOnly('end');
@@ -6226,19 +6284,41 @@
     else if (!on && (state === 'paused' || state === 'countdown')) { showCountdown(0); if (state === 'paused') { showOnly(null); Sound.resume(); } state = 'play'; }
   }
 
+  // Resumen de la partida en la pausa: fichas con los datos y, por jugador, sus huecos de armas y objetos.
   function renderBuild() {
-    let h = `<div class="row">🗺️ ${G.map.name}${G.coop ? ' · 👥 Cooperativo' : ''}</div>` +
-      `<div class="row">⏱ ${fmtTime(G.time)} · ☠ ${G.kills} · 🪙 ${G.gold}</div>`;
+    const pips = (n, max) => {
+      let h = '';
+      for (let i = 1; i <= max; i++) h += `<span class="bpip${i <= n ? ' full' : ''}"></span>`;
+      return `<span class="bpips">${h}</span>`;
+    };
+    const stat = (ic, val, lb) => `<div class="bstat"><span class="bic">${ic}</span><b>${val}</b><small>${lb}</small></div>`;
+    let h = `<div class="bmap">🗺️ ${esc(G.map.name)}${G.coop ? ' · 👥 Cooperativo' : ''}${G.hard ? ' · 💀 Hardcore' : ''}</div>` +
+      `<div class="bstats">${stat('⏱', fmtTime(G.time), 'Tiempo')}${stat('☠', G.kills, 'Bajas')}${stat('🪙', G.gold, 'Oro')}</div>`;
     for (const p of G.players) {
       if (p.gone) continue;
-      h += `<h3 style="color:${G.coop ? PTEXT[p.idx] : ''}">${G.coop ? pname(p) + ' · ' : ''}${esc(p.ch.name)} · Nv. ${p.level} · ❤ ${Math.ceil(p.hp)}/${p.maxHp}${p.down ? ' · 💀 caído' : ''}</h3>`;
+      const hp = Math.max(0, Math.min(1, p.hp / p.maxHp));
+      const col = G.coop ? PTEXT[p.idx] : 'var(--accent)';
+      h += `<div class="bplayer${p.down ? ' down' : ''}" style="--pc:${col}">` +
+        `<div class="bhead"><span class="blvl">Nv. ${p.level}</span>` +
+        `<span class="bname">${G.coop ? pname(p) + ' · ' : ''}${esc(p.ch.name)}${p.down ? ' · 💀 caído' : ''}</span>` +
+        `<span class="bhp"><span class="bhpbar"><i style="width:${(hp * 100).toFixed(1)}%"></i></span>❤ ${Math.ceil(p.hp)}/${p.maxHp}</span></div>`;
+      h += '<div class="bsec">Armas</div><div class="bslots">';
       for (const w of p.weapons) {
-        const d = WEAPONS[w.id];
+        const d = WEAPONS[w.id], ready = !w.evolved && w.lvl >= WMAX && d.evo;
         h += w.evolved
-          ? `<div class="row evo">${d.icon} ${d.evoName} ★</div>`
-          : `<div class="row">${d.icon} ${d.name} — Nv. ${w.lvl}${w.lvl >= WMAX && d.evo ? ` (evoluciona con ${PASSIVES[d.evo].icon})` : ''}${d.main ? ' · ataque principal' : ''}</div>`;
+          ? `<div class="bslot evo"><span class="bico">${d.icon}</span><span class="bnm">${d.evoName}</span><span class="btag">★ Evolucionada</span></div>`
+          : `<div class="bslot w${ready ? ' ready' : ''}"><span class="bico">${d.icon}</span><span class="bnm">${d.name}</span>${pips(w.lvl, WMAX)}` +
+            (ready ? `<span class="btag">Evoluciona con ${PASSIVES[d.evo].icon}</span>` : d.main ? '<span class="btag main">Principal</span>' : '') + '</div>';
       }
-      for (const id of Object.keys(p.passives)) h += `<div class="row">${PASSIVES[id].icon} ${PASSIVES[id].name} — Nv. ${p.passives[id]}</div>`;
+      for (let i = p.weapons.length; i < SLOTS; i++) h += '<div class="bslot empty"><span class="bico">＋</span></div>';
+      h += '</div><div class="bsec">Objetos</div><div class="bslots">';
+      const ids = Object.keys(p.passives);
+      for (const id of ids) {
+        const d = PASSIVES[id];
+        h += `<div class="bslot p"><span class="bico">${d.icon}</span><span class="bnm">${d.name}</span>${pips(p.passives[id], d.max)}</div>`;
+      }
+      for (let i = ids.length; i < SLOTS; i++) h += '<div class="bslot empty"><span class="bico">＋</span></div>';
+      h += '</div></div>';
     }
     $('build').innerHTML = h;
   }
@@ -6270,18 +6350,41 @@
     return { earned, record, loot, newMaps: MAPS.filter(m => lockedBefore.includes(m.id) && mapUnlocked(m)) };
   }
 
+  // Pantalla de fin: cabecera de victoria o derrota, fichas con los datos, oro que sube contando
+  // y una lista de recompensas (mapas nuevos, cofres, hardcore).
   function showEnd(win, title, info, r, extra) {
+    const end = $('end');
+    end.classList.toggle('win', !!win);
+    end.classList.toggle('lose', !win);
     $('endTitle').textContent = title;
-    $('endTitle').style.color = win ? '#6fffb0' : '#ff5c7a';
+    $('endTitle').style.color = '';
+    const stat = (ic, val, lb, badge) =>
+      `<div class="estat"><span class="eic">${ic}</span><b>${val}</b><small>${lb}</small>${badge ? `<span class="ebadge">${badge}</span>` : ''}</div>`;
+    const rewards = [
+      ...r.newMaps.map(m => ['map', m.emoji, `¡Nuevo mapa: ${m.name}!`, 'Ya puedes jugarlo']),
+      ...(r.loot || []).map(c => ['chest', c.icon, c.name, 'Ábrelo gratis en 🎒 Equipo → Cofres']),
+      ...(r.hard ? [['hard', '💀', 'Modo Hardcore', `Oro ×${HARDCORE.gold}`]] : []),
+    ];
+    const who = (info || '').replace(/(<br>)+$/, '');
     $('endStats').innerHTML =
-      (win ? 'El Rey del Abismo ha sido derrotado.<br>' : '') + info +
-      `Tiempo: <b>${fmtTime(r.t)}</b>${r.record ? ' 🏆' : ''}<br>Nivel: <b>${r.level}</b> · Enemigos: <b>${r.kills}</b><br>` +
-      `Oro ganado: <b>🪙 ${r.earned}</b> (total ${S.gold})` +
-      r.newMaps.map(m => `<br><span class="unlock">¡Nuevo mapa desbloqueado: ${m.emoji} ${m.name}!</span>`).join('') +
-      (r.hard ? `<br><span class="unlock">💀 Hardcore: oro ×${HARDCORE.gold}</span>` : '') +
-      (r.loot || []).map(c => `<br><span class="unlock">🎁 Has ganado: ${c.icon} ${c.name}</span>`).join('') +
-      ((r.loot || []).length ? '<br><span class="sub">Ábrelos gratis en 🎒 Equipo → Cofres.</span>' : '') +
+      `<div class="ehero"><div class="emedal"><span>${win ? '👑' : '💀'}</span></div>` +
+      `<p class="esub">${win ? 'El Rey del Abismo ha sido derrotado.' : 'La horda te ha superado… ¡a la próxima!'}</p></div>` +
+      (who ? `<div class="ewho">${who}</div>` : '') +
+      `<div class="estats">${stat('⏱', fmtTime(r.t), 'Tiempo', r.record ? '🏆 Récord' : '')}${stat('⭐', r.level, 'Nivel')}${stat('☠', r.kills, 'Bajas')}</div>` +
+      `<div class="egold"><span class="egic">🪙</span><div><b>+<span id="endGold">0</span></b><small>Oro ganado · total ${S.gold}</small></div></div>` +
+      (rewards.length ? `<div class="erewards">${rewards.map(([k, ic, nm, sub], i) =>
+        `<div class="ereward ${k}" style="--i:${i}"><span class="eric">${ic}</span><div><b>${nm}</b><small>${sub}</small></div></div>`).join('')}</div>` : '') +
       (extra || '');
+    // El oro ganado sube contando.
+    const goldEl = $('endGold'), total = r.earned, t0 = performance.now();
+    const reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const step = now => {
+      if (!goldEl.isConnected) return;
+      const k = reduced ? 1 : Math.min(1, (now - t0 - 350) / 900);
+      goldEl.textContent = Math.round(total * (k <= 0 ? 0 : 1 - Math.pow(1 - k, 3)));
+      if (k < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
     $('pauseBtn').classList.add('hidden');
     showOnly('end');
   }
