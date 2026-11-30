@@ -1330,6 +1330,8 @@
   function renderChoices(titleHtml, descs, onPick, rerolls = 0) {
     $('lvTitle').innerHTML = titleHtml;
     const box = $('choices');
+    choicesRender++;
+    box.classList.remove('picking');
     box.innerHTML = '';
     descs.forEach((d, i) => {
       const b = document.createElement('button');
@@ -1366,6 +1368,8 @@
   }
   function showWaiting(text, color) {
     $('lvTitle').innerHTML = `<span style="color:${color || '#6c62c4'}">${text}</span>`;
+    choicesRender++;
+    $('choices').classList.remove('picking');
     $('choices').innerHTML = '<p class="sub waiting">⏳</p>';
     showOnly('levelup');
   }
@@ -1414,7 +1418,7 @@
 
   // Vuelve a sortear las mejoras que se están eligiendo en esta pantalla (si aún le queda el cambio).
   function rerollPick() {
-    if (state !== 'levelup' || !G) return;
+    if (state !== 'levelup' || !G || pickAnim) return;
     if (G.online === 'guest') {
       if (!G.guestOpts || !(G.guestRr > 0)) return;
       Sound.play('click');
@@ -1435,9 +1439,30 @@
   }
 
   // Elige la mejora i (teclas 1-4, botones del mando o toque), si le toca a esta pantalla.
+  // Antes de aplicarla, la tarjeta elegida hace una animación y las demás se apartan.
+  let pickAnim = 0, choicesRender = 0;
+  function canPick(i) {
+    if (state !== 'levelup' || !G) return false;
+    if (G.online === 'guest') return !!(G.guestOpts && G.guestOpts[i]);
+    const p = G.online === 'host' ? G.p : G.chooserP;
+    return !!(p && p.opts && p.opts[i]);
+  }
   function pickIndex(i) {
-    if (state !== 'levelup' || !G) return;
-    if (G.online === 'guest') { if (G.guestOpts && G.guestOpts[i]) guestChoose(i); return; }
+    if (pickAnim || !canPick(i)) return;
+    const box = $('choices'), cards = box.querySelectorAll('.card');
+    if (!cards[i]) { doPick(i); return; }
+    const reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const token = choicesRender;
+    box.classList.add('picking');
+    cards.forEach((c, k) => c.classList.add(k === i ? 'picked' : 'dismissed'));
+    pickAnim = setTimeout(() => {
+      pickAnim = 0;
+      // Si mientras tanto se pintaron otras opciones (p. ej. llegó un mensaje online), no se aplica.
+      if (token === choicesRender && canPick(i)) doPick(i);
+    }, reduced ? 120 : 480);
+  }
+  function doPick(i) {
+    if (G.online === 'guest') { guestChoose(i); return; }
     const p = G.online === 'host' ? G.p : G.chooserP;
     if (p) choose(p, i);
   }
