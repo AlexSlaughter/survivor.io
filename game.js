@@ -1299,13 +1299,15 @@
   }
 
   function describe(p, o) {
-    if (o.k === 'heal') return { icon: '🍖', title: 'Festín', lvl: '', isNew: false, desc: 'Recupera 40 de vida.', hint: '' };
+    // kind/cur/max/evo sirven para pintar la tarjeta (color por tipo y barra de niveles).
+    if (o.k === 'heal') return { icon: '🍖', title: 'Festín', lvl: '', isNew: false, desc: 'Recupera 40 de vida.', hint: '', kind: 'heal' };
     if (o.k === 'w' || o.k === 'nw') {
       const d = WEAPONS[o.id], w = hasWeapon(p, o.id), nl = w ? w.lvl + 1 : 1, ps = d.evo && PASSIVES[d.evo];
       return {
         icon: d.icon, title: d.name, lvl: w ? `Nv. ${nl}` : '¡Nuevo!', isNew: !w,
         desc: w ? d.up[nl - 2] : d.desc,
         hint: nl === WMAX && ps ? `Evoluciona con ${ps.icon} ${ps.name}` : d.main ? 'Ataque principal' : '',
+        kind: 'w', cur: nl, max: WMAX, evo: !!(nl === WMAX && ps),
       };
     }
     const d = PASSIVES[o.id], l = p.passives[o.id] || 0;
@@ -1313,6 +1315,7 @@
     return {
       icon: d.icon, title: d.name, lvl: l ? `Nv. ${l + 1}` : '¡Nuevo!', isNew: !l, desc: d.desc,
       hint: evoW.length ? `Objeto clave de ${evoW.map(k => WEAPONS[k].icon + ' ' + WEAPONS[k].name).join(' y ')}` : '',
+      kind: 'p', cur: l + 1, max: d.max,
     };
   }
 
@@ -1330,10 +1333,21 @@
     box.innerHTML = '';
     descs.forEach((d, i) => {
       const b = document.createElement('button');
-      b.className = 'card';
+      const kind = d.kind || 'w';
+      b.className = `card k-${kind}${d.isNew ? ' is-new' : ''}${d.evo ? ' is-evo' : ''}`;
+      b.style.setProperty('--i', i);
+      // Barra de niveles: los ya conseguidos llenos y el que se gana ahora brillando.
+      let pips = '';
+      if (d.max > 1 && d.cur) {
+        for (let n = 1; n <= d.max; n++) pips += `<span class="cpip${n < d.cur ? ' full' : n === d.cur ? ' next' : ''}"></span>`;
+        pips = `<div class="cpips" aria-label="Nivel ${d.cur} de ${d.max}">${pips}</div>`;
+      }
+      const tag = d.evo ? '⭐ Evoluciona' : kind === 'heal' ? 'Curación' : kind === 'p' ? 'Objeto' : 'Arma';
       b.innerHTML =
-        `<span class="key">${i + 1}</span><div class="icon">${d.icon}</div>` +
-        `<div><div class="title">${d.title}<span class="lvl${d.isNew ? ' new' : ''}">${d.lvl}</span></div>` +
+        `<span class="key">${i + 1}</span><span class="ktag">${tag}</span>` +
+        `<div class="icon"><span>${d.icon}</span></div>` +
+        `<div class="body"><div class="title">${d.title}</div>` +
+        (d.lvl ? `<span class="lvl${d.isNew ? ' new' : ''}">${d.lvl}</span>` : '') + pips +
         `<div class="desc">${d.desc}</div>${d.hint ? `<div class="hint">${d.hint}</div>` : ''}</div>`;
       b.addEventListener('click', () => onPick(i));
       box.appendChild(b);
@@ -5575,14 +5589,14 @@
     for (const it of SHOP) {
       const l = upLvl(it.id), maxed = l >= it.max, cost = shopCost(it);
       const d = document.createElement('div');
-      d.className = 'sel shopitem';
+      d.className = `sel shopitem${maxed ? ' maxed' : ''}`;
       let pips = '';
       for (let i = 0; i < it.max; i++) pips += `<span class="pip${i < l ? ' full' : ''}"></span>`;
-      d.innerHTML = `<div class="ic">${it.icon}</div><div class="nm">${it.name}</div><div class="ds">${it.desc}</div><div class="pips">${pips}</div>`;
+      d.innerHTML = `<span class="slv">${maxed ? 'MÁX' : `Nv. ${l}/${it.max}`}</span><div class="ic"><span>${it.icon}</span></div><div class="nm">${it.name}</div><div class="ds">${it.desc}</div><div class="pips">${pips}</div>`;
       const b = document.createElement('button');
       b.textContent = maxed ? 'MÁX' : `🪙 ${cost}`;
       b.disabled = maxed;
-      if (!maxed && S.gold < cost) b.style.opacity = '.6';
+      b.className = maxed ? 'maxbtn' : S.gold < cost ? 'poor' : 'buy';
       b.addEventListener('click', () => {
         if (maxed) return;
         if (S.gold < cost) { bump(d); return; }
