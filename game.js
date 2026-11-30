@@ -5774,11 +5774,13 @@
     return n.length > 1 ? n.slice(0, -1).join(', ') + ' y ' + n[n.length - 1] : n.join('');
   };
 
-  function makeSnapshot() {
-    // Se envía todo lo que pueda verse alrededor de cualquier jugador (con la pantalla más grande de todos).
-    const vs = Object.values(G.views || {});
-    const hw = Math.max(VW, ...vs.map(v => v.vw || 0)) / 2 + 160, hh = Math.max(VH, ...vs.map(v => v.vh || 0)) / 2 + 160;
-    const cs = G.players.filter(p => !p.gone);
+  function makeSnapshot(who, view) {
+    // Para un invitado (`who`), solo lo que puede ver él (con el tamaño de su pantalla). Sin `who`,
+    // todo lo que pueda verse alrededor de cualquier jugador (con la pantalla más grande de todos).
+    const vs = view ? [view] : Object.values(G.views || {});
+    const hw = (view ? (view.vw || VW) : Math.max(VW, ...vs.map(v => v.vw || 0))) / 2 + 120;
+    const hh = (view ? (view.vh || VH) : Math.max(VH, ...vs.map(v => v.vh || 0))) / 2 + 120;
+    const cs = who ? [who] : G.players.filter(p => !p.gone);
     const near = o => cs.some(p => Math.abs(o.x - p.x) < hw && Math.abs(o.y - p.y) < hh);
     const R = Math.round;
     const snap = {
@@ -5788,13 +5790,19 @@
         p.side, r1(p.walk), r1(p.inv), p.revives, Math.round(p.stats.speed * (p.slowT > 0 ? 0.55 : 1) * 100) / 100,
         p.weapons.map(w => [w.id, w.lvl, w.evolved ? 1 : 0, Math.round(w.angle * 100) / 100, w.n || 0, r1(w.R || 0), r1(w.br || 0)]),
         p.passives, p.gone ? 1 : 0, p.level, r1(p.xp), p.xpNext, p.slowT > 0 ? 1 : 0, p.ultUsed ? 1 : 0]),
-      e: [], bu: [], eb: [], gm: [], pk: [], ev: G.netEvents.splice(0),
+      e: [], bu: [], eb: [], gm: [], pk: [],
     };
+    // Para un invitado, más compacto: posiciones relativas a su jugador (`o`) y cada id como la
+    // diferencia con el anterior (los ids van casi seguidos), así cada enemigo ocupa mucho menos.
+    const ox = who ? R(who.x) : 0, oy = who ? R(who.y) : 0;
+    if (who) snap.o = [ox, oy];
+    let lastId = 0;
     for (const e of G.enemies) {
-      if (e.dead || !near(e)) continue;
+      if (e.dead || (!e.boss && !near(e))) continue;
       // Formato compacto: id, tipo, x, y, banderas (golpeado, élite, jefe, final) y, solo para élites y jefes, radio y vida.
       const f = (e.flash > 0 ? 1 : 0) | (e.elite ? 2 : 0) | (e.boss ? 4 : 0) | (e.final ? 8 : 0) | (isWarn(e) ? 16 : 0) | (e.rage ? 32 : 0) | (e.charmT > 0 ? 64 : 0);
-      const row = [e.id, ETYPE_IDX[e.type], R(e.x), R(e.y), f];
+      const row = [who ? e.id - lastId : e.id, ETYPE_IDX[e.type], R(e.x) - ox, R(e.y) - oy, f];
+      lastId = e.id;
       if (e.elite || e.boss) row.push(r1(e.r), Math.round(e.hp / e.maxHp * 100) / 100);
       if (e.boss) row.push(e.variant, Math.round((e.ca || 0) * 100) / 100);
       snap.e.push(row);
@@ -5808,10 +5816,25 @@
         : k === 5 ? [5, R(b.x), R(b.y), 0, 0, R(b.r), b.ev ? 1 : 0, r1(b.life)]
         : [k, R(b.x), R(b.y), R(b.vx), R(b.vy), r1(b.r), b.ev ? 1 : 0, 0, b.color || 0, b.shape || 0]);
     }
-    for (const b of G.ebullets) if (!b.dead && near(b)) snap.eb.push(b.web ? [R(b.x), R(b.y), R(b.vx), R(b.vy), b.r, b.color, 1] : [R(b.x), R(b.y), R(b.vx), R(b.vy), b.r, b.color]);
+    for (const b of G.ebullets) if (!b.dead && near(b)) snap.eb.push(b.web ? [R(b.x) - ox, R(b.y) - oy, R(b.vx), R(b.vy), b.r, b.color, 1] : [R(b.x) - ox, R(b.y) - oy, R(b.vx), R(b.vy), b.r, b.color]);
     for (const g of G.gems) if (!g.dead && near(g)) snap.gm.push(g.v === 1 ? [R(g.x), R(g.y)] : [R(g.x), R(g.y), g.v]);
     for (const k of G.pickups) if (!k.dead && near(k)) snap.pk.push([PICK_IDX[k.type], R(k.x), R(k.y), r1(k.t)]);
     return snap;
+  }
+
+  // Anfitrión: los efectos y avisos van por el canal fiable (no pueden perderse) y cada invitado
+  // recibe su propia instantánea por el canal rápido, comprimida y numerada.
+  function sendSnapshots() {
+    const ev = G.netEvents.splice(0);
+    if (ev.length) Net.send({ t: 'ev', ev });
+    G.snapN = (G.snapN || 0) + 1;
+    for (const slot of Net.openSlots()) {
+      const idx = G.idxOf[slot], p = idx != null && G.players[idx];
+      if (!p || p.gone) continue;
+      const snap = makeSnapshot(p, G.views[slot]);
+      snap.n = G.snapN;
+      Net.sendFast(slot, snap, true);
+    }
   }
 
   function viewPlayer(ch, idx, x) {
@@ -5840,8 +5863,12 @@
   }
 
   function applySnapshot(sn) {
+    // Por el canal rápido pueden llegar desordenadas: se ignora cualquiera más vieja que la última.
+    if (sn.n != null) { if (sn.n <= (G.snapN || 0)) return; G.snapN = sn.n; }
     const now = performance.now();
-    G.snapDt = Math.max(0.04, Math.min(0.25, (now - G.snapT) / 1000));
+    // Intervalo entre instantáneas, suavizado: con datos móviles llegan a ritmo irregular y, sin
+    // suavizar, los enemigos irían a saltos.
+    G.snapDt = G.snapDt * 0.75 + Math.max(0.04, Math.min(0.25, (now - G.snapT) / 1000)) * 0.25;
     G.snapT = now;
     G.time = sn.time; G.kills = sn.k; G.gold = sn.g;
     G.shake = Math.max(G.shake, sn.sh || 0);
@@ -5869,8 +5896,11 @@
       }
     });
     const seen = new Set(), list = [];
+    const [ox, oy] = sn.o || [0, 0];
+    let lastId = 0;
     for (const v of sn.e) {
-      const [id, ti, x, y, f, r, hpk, variant, ca] = v;
+      let [id, ti, x, y, f, r, hpk, variant, ca] = v;
+      if (sn.o) { id += lastId; lastId = id; x += ox; y += oy; }
       let e = G.emap.get(id);
       if (!e) { e = { id, x, y, wob: rand(0, TAU), flash: 0, born: sn.time }; G.emap.set(id, e); }
       e.px = e.x; e.py = e.y; e.tx = x; e.ty = y;
@@ -5897,10 +5927,10 @@
       else if (b.kind === 'charco') b.life = v[7];
       return b;
     });
-    G.ebullets = sn.eb.map(v => ({ x: v[0], y: v[1], vx: v[2], vy: v[3], r: v[4], color: v[5], web: v[6] || 0 }));
+    G.ebullets = sn.eb.map(v => ({ x: v[0] + ox, y: v[1] + oy, vx: v[2], vy: v[3], r: v[4], color: v[5], web: v[6] || 0 }));
     G.gems = sn.gm.map(v => ({ x: v[0], y: v[1], v: v[2] || 1 }));
     G.pickups = sn.pk.map(v => ({ type: PICK_IDS[v[0]], x: v[1], y: v[2], t: v[3] }));
-    for (const ev of sn.ev) applyEvent(ev);
+    for (const ev of sn.ev || []) applyEvent(ev);
   }
 
   function applyEvent(ev) {
@@ -5957,7 +5987,8 @@
     G.sendT -= dt;
     if (G.sendT <= 0) {
       G.sendT = 1 / 30;
-      Net.send({ t: 'in', x: r1(me.x), y: r1(me.y), fx: r1(me.face.x), fy: r1(me.face.y), side: me.side, walk: r1(me.walk) });
+      G.inN = (G.inN || 0) + 1;
+      Net.sendFast(null, { t: 'in', n: G.inN, x: r1(me.x), y: r1(me.y), fx: r1(me.face.x), fy: r1(me.face.y), side: me.side, walk: r1(me.walk) });
     }
     updateFx(dt);
     updateUlts(dt);
@@ -5996,6 +6027,7 @@
     if (G.online === 'guest') {
       switch (m.t) {
         case 's': applySnapshot(m); break;
+        case 'ev': for (const ev of m.ev) applyEvent(ev); break;
         case 'lvl':
           if (state !== 'levelup') Sound.play('level');
           state = 'levelup'; releaseJoys();
@@ -6018,7 +6050,7 @@
       const idx = G.idxOf[slot];
       if (idx == null) return;
       switch (m.t) {
-        case 'in': G.remote[idx] = m; break;
+        case 'in': if (!(m.n < ((G.remote[idx] || {}).n || 0))) G.remote[idx] = m; break;
         case 'view': G.views[slot] = { vw: m.vw, vh: m.vh }; break;
         case 'pausereq': togglePause(); break;
         case 'pick': choose(G.players[idx], m.i); break;
@@ -6047,7 +6079,9 @@
   addEventListener('resize', () => { if (G && G.online === 'guest') Net.send({ t: 'view', vw: VW, vh: VH }); });
 
   function myName() { return (Cloud.user && Cloud.user.name) || 'Jugador'; }
-  function myHello() { return { t: 'hello', uid: Cloud.user ? Cloud.user.uid : '', name: myName(), char: S.char, up: S.up, items: S.items, equip: S.equip, vw: VW, vh: VH }; }
+  // Versión del protocolo online: si anfitrión e invitado no coinciden, uno tiene la página sin actualizar.
+  const NET_VER = 2;
+  function myHello() { return { t: 'hello', nv: NET_VER, uid: Cloud.user ? Cloud.user.uid : '', name: myName(), char: S.char, up: S.up, items: S.items, equip: S.equip, vw: VW, vh: VH }; }
 
   function lobbyStatus(text, err) {
     const el = $('lobbyStatus');
@@ -6083,6 +6117,11 @@
 
   function onHello(m, slot) {
     if (!lobby) lobby = { role: Net.role, remotes: {}, roster: [] };
+    if ((+m.nv || 1) !== NET_VER) {
+      lobbyStatus('Uno de vosotros tiene una versión antigua del juego. Recargad la página los dos y volved a entrar en la sala.', true);
+      Sound.play('error');
+      if (lobby.role === 'host') return;
+    }
     if (lobby.role === 'host') {
       lobby.remotes[slot] = { uid: String(m.uid || ''), name: String(m.name || 'Jugador').slice(0, 40), char: m.char, up: m.up || {}, gear: sanitizeGear(m.items, m.equip), vw: +m.vw || 0, vh: +m.vh || 0 };
       sendRoster();
@@ -6701,7 +6740,7 @@
     } else if (state === 'play') update(dt);
     if (G && G.online === 'host' && state !== 'over' && state !== 'win') {
       G.netT -= dt;
-      if (G.netT <= 0) { G.netT = 1 / 15; Net.send(makeSnapshot()); }
+      if (G.netT <= 0) { G.netT = 1 / 15; sendSnapshots(); }
     }
     render(dt);
     requestAnimationFrame(frame);

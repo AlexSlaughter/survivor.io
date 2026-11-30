@@ -50,10 +50,28 @@ window.Net = (() => {
     emit('closed', { slot: p.slot });
   }
 
+  // Compresión de las instantáneas (si los dos navegadores la admiten): ocupan unas 3 veces menos.
+  const CAN_Z = typeof CompressionStream === 'function' && typeof DecompressionStream === 'function';
+  const zip = async str => new Response(new Blob([str]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer();
+  const unzip = async buf => new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('deflate'))).text();
+
+  // Canal rápido: sin orden ni reenvíos (como UDP). Para las instantáneas y la posición del invitado:
+  // si se pierde una, no se espera a reenviarla, porque la siguiente ya llega con datos más nuevos.
+  function setupFast(p, c) {
+    p.fast = c;
+    c.binaryType = 'arraybuffer';
+    c.onmessage = async e => {
+      let m;
+      try { m = JSON.parse(typeof e.data === 'string' ? e.data : await unzip(e.data)); } catch (err) { return; }
+      if (N.onMessage) N.onMessage(m, p.slot);
+    };
+  }
+
   function setupChannel(p, c) {
     p.ch = c;
     c.onopen = () => {
       p.open = true;
+      try { c.send(JSON.stringify({ t: '_cap', z: CAN_Z })); } catch (e) { /* nada */ }
       if (N.role === 'guest') { clearTimeout(timeout); stopWatching(); }
       emit('open', { slot: p.slot });
     };
@@ -61,6 +79,7 @@ window.Net = (() => {
     c.onmessage = e => {
       let m;
       try { m = JSON.parse(e.data); } catch (err) { return; }
+      if (m.t === '_cap') { p.z = CAN_Z && !!m.z; return; }
       if (N.onMessage) N.onMessage(m, p.slot);
     };
   }
@@ -87,6 +106,7 @@ window.Net = (() => {
     for (const k of Object.keys(peers)) {
       const p = peers[k];
       if (p.ch) { p.ch.onclose = null; try { p.ch.close(); } catch (e) { /* nada */ } }
+      if (p.fast) { try { p.fast.close(); } catch (e) { /* nada */ } }
       try { p.pc.close(); } catch (e) { /* nada */ }
     }
     peers = {};
@@ -119,7 +139,7 @@ window.Net = (() => {
           if (old) { lost(old); if (old.ch) old.ch.onclose = null; try { old.pc.close(); } catch (e) { /* nada */ } }
           const p = newPeer(k);
           p.offer = sl.offer;
-          p.pc.ondatachannel = e => setupChannel(p, e.channel);
+          p.pc.ondatachannel = e => (e.channel.label === 'fast' ? setupFast : setupChannel)(p, e.channel);
           await p.pc.setRemoteDescription(JSON.parse(sl.offer));
           await p.pc.setLocalDescription(await p.pc.createAnswer());
           await waitIce(p.pc);
@@ -141,6 +161,7 @@ window.Net = (() => {
     N.slot = slot; N.code = code;
     const p = newPeer(slot);
     setupChannel(p, p.pc.createDataChannel('game', { ordered: true }));
+    setupFast(p, p.pc.createDataChannel('fast', { ordered: false, maxRetransmits: 0 }));
     await p.pc.setLocalDescription(await p.pc.createOffer());
     await waitIce(p.pc);
     if (peers[slot] !== p) return;
@@ -162,12 +183,28 @@ window.Net = (() => {
   function sendPeer(p, m) {
     if (!p || !p.open || !p.ch || p.ch.readyState !== 'open') return false;
     // Si el canal va saturado, se descartan instantáneas (llegará la siguiente).
-    if (m.t === 's' && p.ch.bufferedAmount > 512 * 1024) return false;
+    if (m.t === 's' && p.ch.bufferedAmount > 64 * 1024) return false;
     try { p.ch.send(JSON.stringify(m)); return true; } catch (e) { return false; }
+  }
+  // Envío por el canal rápido (con compresión si se puede). Si el canal va saturado, se descarta:
+  // así nunca se acumula retraso. Sin canal rápido (versión antigua), va por el normal.
+  function sendFast(p, m, compress) {
+    if (!p || !p.open) return false;
+    const c = p.fast;
+    if (!c || c.readyState !== 'open') return sendPeer(p, m);
+    if (c.bufferedAmount > 48 * 1024) return false;
+    const str = JSON.stringify(m);
+    if (compress && p.z) {
+      zip(str).then(buf => { if (c.readyState === 'open') try { c.send(buf); } catch (e) { /* nada */ } }, () => {});
+      return true;
+    }
+    try { c.send(str); return true; } catch (e) { return false; }
   }
   // Anfitrión: a todos los invitados. Invitado: al anfitrión.
   N.send = m => { let ok = false; for (const k in peers) ok = sendPeer(peers[k], m) || ok; return ok; };
   N.sendTo = (slot, m) => sendPeer(peers[slot], m);
+  // Anfitrión: instantánea comprimida a una plaza. Invitado (slot = null): su posición, al anfitrión.
+  N.sendFast = (slot, m, compress) => { if (slot == null) { for (const k in peers) return sendFast(peers[k], m, compress); return false; } return sendFast(peers[slot], m, compress); };
   N.sendExcept = (slot, m) => { for (const k in peers) if (k !== slot) sendPeer(peers[k], m); };
   N.openSlots = () => Object.keys(peers).filter(k => peers[k].open).sort();
   Object.defineProperty(N, 'open', { get: () => Object.values(peers).some(p => p.open) });
