@@ -6265,19 +6265,41 @@
     else if (!on && (state === 'paused' || state === 'countdown')) { showCountdown(0); if (state === 'paused') { showOnly(null); Sound.resume(); } state = 'play'; }
   }
 
+  // Resumen de la partida en la pausa: fichas con los datos y, por jugador, sus huecos de armas y objetos.
   function renderBuild() {
-    let h = `<div class="row">🗺️ ${G.map.name}${G.coop ? ' · 👥 Cooperativo' : ''}</div>` +
-      `<div class="row">⏱ ${fmtTime(G.time)} · ☠ ${G.kills} · 🪙 ${G.gold}</div>`;
+    const pips = (n, max) => {
+      let h = '';
+      for (let i = 1; i <= max; i++) h += `<span class="bpip${i <= n ? ' full' : ''}"></span>`;
+      return `<span class="bpips">${h}</span>`;
+    };
+    const stat = (ic, val, lb) => `<div class="bstat"><span class="bic">${ic}</span><b>${val}</b><small>${lb}</small></div>`;
+    let h = `<div class="bmap">🗺️ ${esc(G.map.name)}${G.coop ? ' · 👥 Cooperativo' : ''}${G.hard ? ' · 💀 Hardcore' : ''}</div>` +
+      `<div class="bstats">${stat('⏱', fmtTime(G.time), 'Tiempo')}${stat('☠', G.kills, 'Bajas')}${stat('🪙', G.gold, 'Oro')}</div>`;
     for (const p of G.players) {
       if (p.gone) continue;
-      h += `<h3 style="color:${G.coop ? PTEXT[p.idx] : ''}">${G.coop ? pname(p) + ' · ' : ''}${esc(p.ch.name)} · Nv. ${p.level} · ❤ ${Math.ceil(p.hp)}/${p.maxHp}${p.down ? ' · 💀 caído' : ''}</h3>`;
+      const hp = Math.max(0, Math.min(1, p.hp / p.maxHp));
+      const col = G.coop ? PTEXT[p.idx] : 'var(--accent)';
+      h += `<div class="bplayer${p.down ? ' down' : ''}" style="--pc:${col}">` +
+        `<div class="bhead"><span class="blvl">Nv. ${p.level}</span>` +
+        `<span class="bname">${G.coop ? pname(p) + ' · ' : ''}${esc(p.ch.name)}${p.down ? ' · 💀 caído' : ''}</span>` +
+        `<span class="bhp"><span class="bhpbar"><i style="width:${(hp * 100).toFixed(1)}%"></i></span>❤ ${Math.ceil(p.hp)}/${p.maxHp}</span></div>`;
+      h += '<div class="bsec">Armas</div><div class="bslots">';
       for (const w of p.weapons) {
-        const d = WEAPONS[w.id];
+        const d = WEAPONS[w.id], ready = !w.evolved && w.lvl >= WMAX && d.evo;
         h += w.evolved
-          ? `<div class="row evo">${d.icon} ${d.evoName} ★</div>`
-          : `<div class="row">${d.icon} ${d.name} — Nv. ${w.lvl}${w.lvl >= WMAX && d.evo ? ` (evoluciona con ${PASSIVES[d.evo].icon})` : ''}${d.main ? ' · ataque principal' : ''}</div>`;
+          ? `<div class="bslot evo"><span class="bico">${d.icon}</span><span class="bnm">${d.evoName}</span><span class="btag">★ Evolucionada</span></div>`
+          : `<div class="bslot w${ready ? ' ready' : ''}"><span class="bico">${d.icon}</span><span class="bnm">${d.name}</span>${pips(w.lvl, WMAX)}` +
+            (ready ? `<span class="btag">Evoluciona con ${PASSIVES[d.evo].icon}</span>` : d.main ? '<span class="btag main">Principal</span>' : '') + '</div>';
       }
-      for (const id of Object.keys(p.passives)) h += `<div class="row">${PASSIVES[id].icon} ${PASSIVES[id].name} — Nv. ${p.passives[id]}</div>`;
+      for (let i = p.weapons.length; i < SLOTS; i++) h += '<div class="bslot empty"><span class="bico">＋</span></div>';
+      h += '</div><div class="bsec">Objetos</div><div class="bslots">';
+      const ids = Object.keys(p.passives);
+      for (const id of ids) {
+        const d = PASSIVES[id];
+        h += `<div class="bslot p"><span class="bico">${d.icon}</span><span class="bnm">${d.name}</span>${pips(p.passives[id], d.max)}</div>`;
+      }
+      for (let i = ids.length; i < SLOTS; i++) h += '<div class="bslot empty"><span class="bico">＋</span></div>';
+      h += '</div></div>';
     }
     $('build').innerHTML = h;
   }
