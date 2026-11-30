@@ -15,7 +15,7 @@ window.FIREBASE_CONFIG = {
 // Servidor TURN (relé de Metered / Open Relay) para cuando la conexión directa entre jugadores
 // no es posible (datos móviles, redes de empresa o universidad...). Sin él, esas conexiones fallan.
 // Pega aquí la contraseña de la credencial (metered.ca → TURN Server → la credencial → Password).
-const TURN_PASSWORD = 'PEGA_AQUI_LA_CONTRASENA';
+const TURN_PASSWORD = 'OT7TYl3giiPFOuCb';
 const TURN_USER = 'f2cf11f4d7f3bbf887109b81';
 window.TURN_SERVERS = TURN_PASSWORD.startsWith('PEGA_') ? [] : [
   { urls: 'stun:stun.relay.metered.ca:80' },
