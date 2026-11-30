@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@600;700;800&family=Nunito:wght@400;600;700;800;900&display=swap">
-  <link rel="stylesheet" href="style.css?v=202611301500">
+  <link rel="stylesheet" href="style.css?v=202611301600">
 </head>
 <body>
   <canvas id="game"></canvas>
@@ -117,13 +117,13 @@
         <button data-m="local">👥 2 jugadores (local)</button>
         <button data-m="online">🌐 Online</button>
       </div>
-      <div class="hardRow"><button id="hardBtn" class="hardBtn">💀 Hardcore: desactivado</button><p id="hardInfo" class="sub"></p></div>
+      <div class="hardRow"><button id="hardBtn" class="hardBtn" aria-pressed="false">💀 Modo Hardcore</button><p id="hardInfo" class="sub"></p></div>
       <h2 id="p1Title">Elige personaje</h2>
       <p id="eqNote" class="sub eqnote"></p>
-      <div id="chars" class="grid"></div>
+      <div id="chars" class="grid chars"></div>
       <div id="p2Wrap" class="hidden">
         <h2 class="p2">Jugador 2</h2>
-        <div id="chars2" class="grid"></div>
+        <div id="chars2" class="grid chars"></div>
         <p class="sub coophint">🎮 <b class="p1">J1</b>: WASD · primer mando · su mitad de la pantalla<br>🎮 <b class="p2">J2</b>: flechas · segundo mando · su mitad de la pantalla<br>Pantalla partida: cada uno ve a su personaje en el centro. Cada uno tiene su nivel; el oro es compartido. Si uno cae, el otro puede reanimarlo quedándose a su lado.</p>
       </div>
       <h2 id="mapTitle">Elige mapa</h2>
@@ -260,6 +260,6 @@
   <script src="net.js?v=202611220900"></script>
   <script src="data.js?v=202611262000"></script>
   <script src="audio.js?v=202611251200"></script>
-  <script src="game.js?v=202611301500"></script>
+  <script src="game.js?v=202611301600"></script>
 </body>
 </html>

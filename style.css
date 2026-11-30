@@ -846,3 +846,121 @@ h2::before, h2::after { content: "✦"; font-family: Nunito, sans-serif; font-si
   .cp-tt { font-size: 14px; }
   .cp-sb { font-size: 11px; }
 }
+
+/* ---------- Elegir personaje y mapa ---------- */
+/* Selector de modo: pastilla grande con la opción activa en relieve. */
+#modeRow {
+  padding: 5px; gap: 5px; border-radius: 16px; border: none;
+  background: linear-gradient(180deg, #e4dcf6, #ece5f8);
+  box-shadow: inset 0 2px 4px rgba(90, 70, 160, .15);
+}
+#modeRow button { border-radius: 12px; font-weight: 800; transition: background .2s, color .2s, transform .15s; }
+#modeRow button:hover:not(.on) { background: rgba(255, 255, 255, .6); color: var(--text); }
+#modeRow button.on {
+  background: linear-gradient(180deg, #8f88f2, #6c63de); box-shadow: 0 3px 0 #4f47b8, 0 6px 14px rgba(108, 99, 222, .35);
+  transform: translateY(-1px);
+}
+
+/* Hardcore como interruptor. */
+.hardBtn {
+  display: inline-flex; align-items: center; gap: 12px; padding: 8px 14px 8px 8px; text-align: left; border-radius: 16px;
+  background: linear-gradient(160deg, #fff, var(--card)); border: 2px solid var(--line);
+}
+.hardBtn .hk {
+  width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 20px;
+  background: radial-gradient(circle at 40% 35%, var(--night-2), var(--night) 75%); box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--line);
+  filter: grayscale(1); transition: filter .2s, box-shadow .2s;
+}
+.hardBtn .ht { display: flex; flex-direction: column; line-height: 1.15; }
+.hardBtn .ht b { font-size: 15px; font-weight: 900; }
+.hardBtn .ht small { font-size: 11px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--text-3); }
+.hardBtn .sw { position: relative; width: 44px; height: 24px; border-radius: 12px; background: #d6cdea; box-shadow: inset 0 2px 3px rgba(60, 40, 110, .2); transition: background .2s; }
+.hardBtn .sw i { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 2px 3px rgba(0, 0, 0, .25); transition: transform .2s cubic-bezier(.3, 1.5, .5, 1); }
+.hardBtn.on {
+  color: #fff; border-color: #8f1d33;
+  background: linear-gradient(160deg, #d8405c, #8f1d33); box-shadow: 0 3px 0 #66111f, 0 0 22px rgba(210, 50, 80, .45);
+}
+.hardBtn.on:hover { background: linear-gradient(160deg, #e04a66, #9a2239); }
+.hardBtn.on .hk { filter: none; box-shadow: 0 0 0 2px #fff, 0 0 0 4px #ff8fa6, 0 0 14px rgba(255, 90, 120, .7); animation: iconBob 1.6s ease-in-out infinite; }
+.hardBtn.on .ht small { color: #ffd0da; }
+.hardBtn.on .sw { background: #ff8fa6; }
+.hardBtn.on .sw i { transform: translateX(20px); }
+
+/* Tarjetas comunes de personaje y mapa. */
+.chsel, .mapsel {
+  --c: var(--accent);
+  padding: 12px 10px 10px; border-radius: 16px; overflow: hidden; isolation: isolate;
+  background: linear-gradient(170deg, #fff, var(--card) 85%);
+  border: 2px solid var(--panel-line);
+  box-shadow: 0 4px 0 var(--line), 0 10px 20px rgba(110, 90, 170, .08);
+  transition: transform .15s, box-shadow .15s, border-color .15s;
+}
+.chsel:hover, .mapsel:hover { background: linear-gradient(170deg, #fff, var(--card-hover) 85%); border-color: #c9bdea; transform: translateY(-2px); }
+.chsel.on, .mapsel.on {
+  border-color: var(--c); background: linear-gradient(170deg, #fff, #e3dcfd 85%);
+  box-shadow: 0 4px 0 #9b95ee, 0 0 0 4px rgba(138, 132, 238, .2), 0 12px 26px rgba(108, 99, 222, .28);
+  transform: translateY(-3px);
+}
+/* Marca de elegido. */
+.chsel.on::after, .mapsel.on::after {
+  content: "✓"; position: absolute; top: 8px; right: 8px; z-index: 2; width: 24px; height: 24px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 900; color: #fff;
+  background: linear-gradient(180deg, #8f88f2, #6c63de); box-shadow: 0 0 0 2px #fff, 0 2px 6px rgba(80, 70, 200, .5);
+  animation: checkIn .3s cubic-bezier(.2, 1.8, .4, 1) both;
+}
+.chsel.locked, .mapsel.locked { background: linear-gradient(170deg, #f3eff9, #e6e0f0 85%); }
+.plock {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 26px;
+  background: rgba(22, 18, 43, .35); border-radius: inherit; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .6));
+}
+
+/* Personajes */
+.chsel .pframe {
+  position: relative; border-radius: 50%; padding: 0; margin: 2px 0 4px;
+  box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--line); transition: box-shadow .2s;
+}
+.chsel .pframe canvas { display: block; width: 80px; height: 80px; border-radius: 50%; }
+.chsel.on .pframe { box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--c), 0 0 20px rgba(138, 132, 238, .6); }
+.chsel.on .pframe canvas { animation: iconBob 2.2s ease-in-out infinite; }
+.chsel .nm { font-size: 18px; font-weight: 900; }
+.chsel .tt {
+  padding: 1px 9px; border-radius: 999px; font-size: 11px; font-weight: 800; color: #8a6414; background: #f7ecd0;
+}
+.chsel .ds { margin-top: 2px; }
+.chsel .ult {
+  width: 100%; margin-top: 4px; padding: 6px 7px; border-radius: 10px; text-align: left;
+  font-size: 11.5px; line-height: 1.3; color: var(--text-2);
+  background: linear-gradient(160deg, rgba(192, 149, 240, .2), rgba(138, 132, 238, .12)); border: 1px solid rgba(160, 130, 230, .35);
+}
+.chsel .ult b { display: block; font-size: 12px; font-weight: 900; color: #6a48b8; margin-bottom: 1px; }
+.chsel .cost {
+  width: 100%; margin-top: 6px; padding: 6px 8px; border-radius: 10px; font-size: 13px; font-weight: 900;
+  color: var(--text-3); background: #e6e0f0;
+}
+.chsel .cost.can { color: #5a3d00; background: linear-gradient(180deg, #ffe18a, #f2b83a); box-shadow: 0 3px 0 #c58c1c; }
+.chsel .cost.no { color: var(--bad); background: rgba(210, 96, 122, .1); }
+
+/* Mapas */
+.mapsel { padding: 8px 8px 10px; }
+.mapsel .mprev { position: relative; width: 100%; border-radius: 11px; overflow: hidden; box-shadow: 0 0 0 2px rgba(255, 255, 255, .8), 0 4px 10px rgba(22, 18, 43, .25); }
+.mapsel .mprev canvas.preview { display: block; border-radius: 0; transition: transform .4s; }
+.mapsel:hover .mprev canvas.preview, .mapsel.on .mprev canvas.preview { transform: scale(1.06); }
+.mapsel.on .mprev { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--c), 0 6px 14px rgba(108, 99, 222, .35); }
+.mapsel .plock { font-size: 30px; background: rgba(22, 18, 43, .5); }
+.mapsel .nm { margin-top: 6px; font-size: 17px; font-weight: 900; }
+.mstats { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; margin: 4px 0 2px; }
+.mdiff { display: inline-flex; gap: 2px; padding: 4px 6px; border-radius: 999px; background: #ebe5f5; }
+.mdiff i { width: 9px; height: 9px; border-radius: 50%; background: #d6cdea; }
+.mdiff i.f1 { background: #4cbf7f; } .mdiff i.f2 { background: #9acb45; } .mdiff i.f3 { background: #f0b53a; }
+.mdiff i.f4 { background: #ec7a3d; } .mdiff i.f5 { background: #d63b5a; box-shadow: 0 0 5px rgba(214, 59, 90, .7); }
+.mchip { padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 800; }
+.mchip.hp { color: #b2405c; background: rgba(210, 96, 122, .12); }
+.mchip.gd { color: #8a6414; background: #f7ecd0; }
+.mbest { margin-top: 4px; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; color: var(--text-2); background: var(--accent-soft); }
+.mbest.none { color: var(--text-3); background: transparent; }
+.mapsel .cost.no { margin-top: 4px; padding: 4px 8px; border-radius: 10px; font-size: 12px; background: rgba(210, 96, 122, .1); }
+
+@media (prefers-reduced-motion: reduce) {
+  .chsel.on .pframe canvas, .hardBtn.on .hk, .chsel.on::after, .mapsel.on::after { animation: none !important; }
+  .mapsel .mprev canvas.preview { transition: none; }
+}

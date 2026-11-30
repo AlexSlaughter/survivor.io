@@ -5207,13 +5207,17 @@
     for (const ch of CHARS) {
       const owned = S.chars.includes(ch.id);
       const b = document.createElement('button');
-      b.className = 'sel' + (S[slotKey] === ch.id ? ' on' : '') + (owned ? '' : ' locked');
-      b.appendChild(portrait(ch));
+      b.className = 'sel chsel' + (S[slotKey] === ch.id ? ' on' : '') + (owned ? '' : ' locked');
+      const pf = document.createElement('div');
+      pf.className = 'pframe';
+      pf.appendChild(portrait(ch));
+      if (!owned) pf.insertAdjacentHTML('beforeend', '<span class="plock">🔒</span>');
+      b.appendChild(pf);
       b.insertAdjacentHTML('beforeend',
         `<div class="nm">${ch.name}</div><div class="tt">${ch.title}</div>` +
         `<div class="ds">${ch.desc}</div>` +
-        (ch.ult ? `<div class="ds"><b>${ch.ult.icon} Ulti: ${ch.ult.name}.</b> ${ch.ult.desc}</div>` : '') +
-        (owned ? '' : `<div class="cost${S.gold >= ch.cost ? '' : ' no'}">🔒 🪙 ${ch.cost}</div>`));
+        (ch.ult ? `<div class="ult"><b>${ch.ult.icon} Ulti: ${ch.ult.name}</b><span>${ch.ult.desc}</span></div>` : '') +
+        (owned ? '' : `<div class="cost${S.gold >= ch.cost ? ' can' : ' no'}">${S.gold >= ch.cost ? 'Desbloquear' : '🔒'} · 🪙 ${ch.cost}</div>`));
       b.addEventListener('click', () => {
         if (!owned) {
           if (S.gold < ch.cost) { bump(b); return; }
@@ -5238,7 +5242,8 @@
     $('mapTitle').textContent = mode === 'online' ? 'Elige mapa (lo decide quien crea la sala)' : 'Elige mapa';
     const hb = $('hardBtn');
     hb.classList.toggle('on', !!S.hard);
-    hb.textContent = S.hard ? '💀 Hardcore: ACTIVADO' : '💀 Hardcore: desactivado';
+    hb.setAttribute('aria-pressed', !!S.hard);
+    hb.innerHTML = `<span class="hk">💀</span><span class="ht"><b>Modo Hardcore</b><small>${S.hard ? 'ACTIVADO' : 'desactivado'}</small></span><span class="sw" aria-hidden="true"><i></i></span>`;
     $('hardInfo').innerHTML = (S.hard
       ? `Enemigos +${Math.round((HARDCORE.hp - 1) * 100)}% vida y +${Math.round((HARDCORE.dmg - 1) * 100)}% daño, más numerosos, jefes más duros y <b>sin Renacer</b>.`
       : 'Actívalo para un reto mucho más difícil.') +
@@ -5258,14 +5263,26 @@
     for (const m of MAPS) {
       const open = mapUnlocked(m);
       const b = document.createElement('button');
-      b.className = 'sel' + (S.map === m.id ? ' on' : '') + (open ? '' : ' locked');
+      b.className = 'sel mapsel' + (S.map === m.id ? ' on' : '') + (open ? '' : ' locked');
       const best = S.best[m.id] || 0;
-      const req = m.unlock ? `🔒 Sobrevive ${fmtTime(m.unlock.time)} en ${mapById(m.unlock.map).name}` : '';
-      const diff = m.hp > 1 ? `Enemigos +${Math.round((m.hp - 1) * 100)}% vida · Oro ×${m.gold}` : 'Dificultad normal · Oro ×1';
+      const req = m.unlock ? `Sobrevive ${fmtTime(m.unlock.time)} en ${mapById(m.unlock.map).name}` : '';
+      // Dificultad de 1 a 5 según la vida extra de los enemigos (de ×1 a ×2,5).
+      const lv = Math.max(1, Math.min(5, 1 + Math.round((m.hp - 1) / 1.5 * 4)));
+      let bar = '';
+      for (let i = 1; i <= 5; i++) bar += `<i class="${i <= lv ? 'f' + lv : ''}"></i>`;
+      b.title = m.hp > 1 ? `Enemigos +${Math.round((m.hp - 1) * 100)}% vida · Oro ×${m.gold}` : 'Dificultad normal · Oro ×1';
       b.innerHTML =
-        `<div class="nm">${m.name}</div><div class="ds">${m.desc}</div><div class="wp">${diff}</div>` +
-        (open ? `<div class="tt">${best ? `Mejor: ${fmtTime(best)}${S.wins[m.id] ? ' 👑' : ''}${(S.hwins || {})[m.id] ? ' 💀' : ''}` : 'Sin jugar'}</div>` : `<div class="cost no">${req}</div>`);
-      b.prepend(mapPreview(m));
+        `<div class="nm">${m.name}</div><div class="ds">${m.desc}</div>` +
+        `<div class="mstats"><span class="mdiff" aria-label="Dificultad ${lv} de 5">${bar}</span>` +
+        `<span class="mchip hp">❤ ${m.hp > 1 ? '+' + Math.round((m.hp - 1) * 100) + '%' : 'Normal'}</span>` +
+        `<span class="mchip gd">🪙 ×${m.gold}</span></div>` +
+        (open ? `<div class="mbest${best ? '' : ' none'}">${best ? `⏱ Mejor: <b>${fmtTime(best)}</b>${S.wins[m.id] ? ' 👑' : ''}${(S.hwins || {})[m.id] ? ' 💀' : ''}` : 'Sin jugar'}</div>`
+          : `<div class="cost no">🔒 ${req}</div>`);
+      const pv = document.createElement('div');
+      pv.className = 'mprev';
+      pv.appendChild(mapPreview(m));
+      if (!open) pv.insertAdjacentHTML('beforeend', '<span class="plock">🔒</span>');
+      b.prepend(pv);
       b.addEventListener('click', () => {
         if (!open) { bump(b); return; }
         Sound.play('click');
