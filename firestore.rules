@@ -14,5 +14,39 @@ service cloud.firestore {
         && request.resource.data.host == resource.data.host;
       allow delete: if request.auth != null && resource.data.host == request.auth.uid;
     }
+
+    // ---------- Amigos ----------
+    // Perfil público (nombre, código de amigo, última conexión): lo leen todos, lo escribe su dueño.
+    match /profiles/{uid} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.name is string && request.resource.data.name.size() <= 40;
+    }
+    // Código de amigo → jugador. Se crea una vez y no se cambia.
+    match /friendCodes/{code} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null && request.resource.data.uid == request.auth.uid
+        && code.size() == 6;
+    }
+    // Solicitudes de amistad: las envía quien pide; las ven y borran los dos.
+    match /friendReqs/{to}/from/{from} {
+      allow read, delete: if request.auth != null && request.auth.uid in [to, from];
+      allow create: if request.auth != null && request.auth.uid == from && from != to;
+    }
+    // Lista de amigos de cada jugador. El otro lado solo se puede escribir al aceptar
+    // una solicitud que existe; cualquiera de los dos puede romper la amistad.
+    match /friends/{uid}/list/{other} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && (
+        (request.auth.uid == uid && exists(/databases/$(database)/documents/friendReqs/$(uid)/from/$(other)))
+        || (request.auth.uid == other && exists(/databases/$(database)/documents/friendReqs/$(other)/from/$(uid))));
+      allow delete: if request.auth != null && request.auth.uid in [uid, other];
+    }
+    // Invitaciones a una sala online: solo entre amigos.
+    match /invites/{to}/from/{from} {
+      allow read, delete: if request.auth != null && request.auth.uid in [to, from];
+      allow create, update: if request.auth != null && request.auth.uid == from
+        && exists(/databases/$(database)/documents/friends/$(to)/list/$(from));
+    }
   }
 }
