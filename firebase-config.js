@@ -12,10 +12,15 @@ window.FIREBASE_CONFIG = {
   measurementId: 'G-439VXG9RSG',
 };
 
-// Opcional: servidor TURN (relé) para cuando la conexión directa entre jugadores no es posible
-// (datos móviles, redes de empresa o universidad...). Sin él, esas conexiones fallan.
-// Se puede conseguir uno gratuito, por ejemplo en metered.ca (plan gratuito), y copiar aquí sus datos:
-// window.TURN_SERVERS = [
-//   { urls: 'turn:SERVIDOR:80', username: 'USUARIO', credential: 'CLAVE' },
-//   { urls: 'turn:SERVIDOR:443?transport=tcp', username: 'USUARIO', credential: 'CLAVE' },
-// ];
+// Servidor TURN (relé de Metered / Open Relay) para cuando la conexión directa entre jugadores
+// no es posible (datos móviles, redes de empresa o universidad...). Sin él, esas conexiones fallan.
+// Pega aquí la contraseña de la credencial (metered.ca → TURN Server → la credencial → Password).
+const TURN_PASSWORD = 'PEGA_AQUI_LA_CONTRASENA';
+const TURN_USER = 'f2cf11f4d7f3bbf887109b81';
+window.TURN_SERVERS = TURN_PASSWORD.startsWith('PEGA_') ? [] : [
+  { urls: 'stun:stun.relay.metered.ca:80' },
+  { urls: 'turn:global.relay.metered.ca:80', username: TURN_USER, credential: TURN_PASSWORD },
+  { urls: 'turn:global.relay.metered.ca:80?transport=tcp', username: TURN_USER, credential: TURN_PASSWORD },
+  { urls: 'turn:global.relay.metered.ca:443', username: TURN_USER, credential: TURN_PASSWORD },
+  { urls: 'turns:global.relay.metered.ca:443?transport=tcp', username: TURN_USER, credential: TURN_PASSWORD },
+];
