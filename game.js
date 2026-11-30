@@ -6149,9 +6149,11 @@
     } else if (playing && G.online === 'guest') {
       state = 'over';
       releaseJoys(); Sound.stopMusic(); Sound.resume();
+      $('end').classList.remove('win');
+      $('end').classList.add('lose');
       $('endTitle').textContent = 'Conexión perdida';
-      $('endTitle').style.color = '#d2607a';
-      $('endStats').innerHTML = 'Se ha perdido la conexión con el anfitrión.';
+      $('endTitle').style.color = '';
+      $('endStats').innerHTML = '<div class="ehero"><div class="emedal"><span>🔌</span></div><p class="esub">Se ha perdido la conexión con el anfitrión.</p></div>';
       $('retryBtn').classList.add('hidden');
       $('pauseBtn').classList.add('hidden');
       showOnly('end');
@@ -6331,18 +6333,41 @@
     return { earned, record, loot, newMaps: MAPS.filter(m => lockedBefore.includes(m.id) && mapUnlocked(m)) };
   }
 
+  // Pantalla de fin: cabecera de victoria o derrota, fichas con los datos, oro que sube contando
+  // y una lista de recompensas (mapas nuevos, cofres, hardcore).
   function showEnd(win, title, info, r, extra) {
+    const end = $('end');
+    end.classList.toggle('win', !!win);
+    end.classList.toggle('lose', !win);
     $('endTitle').textContent = title;
-    $('endTitle').style.color = win ? '#6fffb0' : '#ff5c7a';
+    $('endTitle').style.color = '';
+    const stat = (ic, val, lb, badge) =>
+      `<div class="estat"><span class="eic">${ic}</span><b>${val}</b><small>${lb}</small>${badge ? `<span class="ebadge">${badge}</span>` : ''}</div>`;
+    const rewards = [
+      ...r.newMaps.map(m => ['map', m.emoji, `¡Nuevo mapa: ${m.name}!`, 'Ya puedes jugarlo']),
+      ...(r.loot || []).map(c => ['chest', c.icon, c.name, 'Ábrelo gratis en 🎒 Equipo → Cofres']),
+      ...(r.hard ? [['hard', '💀', 'Modo Hardcore', `Oro ×${HARDCORE.gold}`]] : []),
+    ];
+    const who = (info || '').replace(/(<br>)+$/, '');
     $('endStats').innerHTML =
-      (win ? 'El Rey del Abismo ha sido derrotado.<br>' : '') + info +
-      `Tiempo: <b>${fmtTime(r.t)}</b>${r.record ? ' 🏆' : ''}<br>Nivel: <b>${r.level}</b> · Enemigos: <b>${r.kills}</b><br>` +
-      `Oro ganado: <b>🪙 ${r.earned}</b> (total ${S.gold})` +
-      r.newMaps.map(m => `<br><span class="unlock">¡Nuevo mapa desbloqueado: ${m.emoji} ${m.name}!</span>`).join('') +
-      (r.hard ? `<br><span class="unlock">💀 Hardcore: oro ×${HARDCORE.gold}</span>` : '') +
-      (r.loot || []).map(c => `<br><span class="unlock">🎁 Has ganado: ${c.icon} ${c.name}</span>`).join('') +
-      ((r.loot || []).length ? '<br><span class="sub">Ábrelos gratis en 🎒 Equipo → Cofres.</span>' : '') +
+      `<div class="ehero"><div class="emedal"><span>${win ? '👑' : '💀'}</span></div>` +
+      `<p class="esub">${win ? 'El Rey del Abismo ha sido derrotado.' : 'La horda te ha superado… ¡a la próxima!'}</p></div>` +
+      (who ? `<div class="ewho">${who}</div>` : '') +
+      `<div class="estats">${stat('⏱', fmtTime(r.t), 'Tiempo', r.record ? '🏆 Récord' : '')}${stat('⭐', r.level, 'Nivel')}${stat('☠', r.kills, 'Bajas')}</div>` +
+      `<div class="egold"><span class="egic">🪙</span><div><b>+<span id="endGold">0</span></b><small>Oro ganado · total ${S.gold}</small></div></div>` +
+      (rewards.length ? `<div class="erewards">${rewards.map(([k, ic, nm, sub], i) =>
+        `<div class="ereward ${k}" style="--i:${i}"><span class="eric">${ic}</span><div><b>${nm}</b><small>${sub}</small></div></div>`).join('')}</div>` : '') +
       (extra || '');
+    // El oro ganado sube contando.
+    const goldEl = $('endGold'), total = r.earned, t0 = performance.now();
+    const reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const step = now => {
+      if (!goldEl.isConnected) return;
+      const k = reduced ? 1 : Math.min(1, (now - t0 - 350) / 900);
+      goldEl.textContent = Math.round(total * (k <= 0 ? 0 : 1 - Math.pow(1 - k, 3)));
+      if (k < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
     $('pauseBtn').classList.add('hidden');
     showOnly('end');
   }
