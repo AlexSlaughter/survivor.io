@@ -1387,7 +1387,8 @@
   function showLevelUp() {
     const choosing = G.players.filter(p => p.opts && !p.gone);
     if (!choosing.length) {
-      state = 'play'; showOnly(null); G.lvShown = null;
+      // Tras elegir, la misma cuenta atrás de 3 s que al reanudar, para recolocarse.
+      G.lvShown = null; startCountdown();
       if (G.online === 'host') Net.send({ t: 'go' });
       return;
     }
@@ -6041,7 +6042,7 @@
           showWaiting(`Esperando a que ${listNames(who.map(i => G.names[i]))} ${who.length > 1 ? 'elijan sus mejoras' : 'elija su mejora'}…`, PTEXT[who[0] || 0]);
           break;
         }
-        case 'go': if (state === 'levelup') { state = 'play'; showOnly(null); } break;
+        case 'go': if (state === 'levelup') startCountdown(); break;
         case 'paused': guestSetPaused(m.on); break;
         case 'resume': if (state === 'paused') startCountdown(); break;
         case 'end': guestEnd(m); break;
