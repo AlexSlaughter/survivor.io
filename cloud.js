@@ -127,11 +127,15 @@ window.Cloud = (() => {
   };
   const me = () => C.user.uid;
   const D = (...p) => fb.doc(db, ...p);
-  let myCode = null;
+  let myCode = null, skew = 0;
+  // Si una escucha en directo falla (reglas sin publicar, sin conexión...), se avisa en la consola.
+  const watchErr = (what, cb) => e => { console.warn('Amigos: no se pudo escuchar ' + what, e); cb(null, e); };
 
   C.social = {
     ONLINE_MS,
     get code() { return myCode; },
+    // Hora del servidor aproximada (ms).
+    now: () => Date.now() + skew,
     // Crea (o recupera) el perfil público y el código de amigo de 6 caracteres.
     async ensure() {
       const ref = D('profiles', me());
@@ -150,6 +154,13 @@ window.Cloud = (() => {
         } catch (e) { if (e.code !== 'friend/taken') throw e; }
       }
       await fb.setDoc(ref, { name: publicName(), code: myCode, seen: fb.serverTimestamp() }, { merge: true });
+      // Diferencia entre el reloj del servidor y el del dispositivo (para que las invitaciones no
+      // parezcan caducadas si el reloj del móvil va adelantado).
+      try {
+        const t0 = Date.now(), s = await fb.getDoc(ref), t1 = Date.now();
+        const seen = s.data().seen;
+        if (seen && seen.toMillis) skew = seen.toMillis() - (t0 + t1) / 2;
+      } catch (e) { /* nada */ }
       return myCode;
     },
     // "Sigo aquí" cada minuto, para que los amigos vean quién está conectado.
@@ -197,13 +208,13 @@ window.Cloud = (() => {
     },
     // Avisos en directo: solicitudes recibidas, cambios en la lista e invitaciones a salas.
     watchRequests: cb => fb.onSnapshot(fb.collection(db, 'friendReqs', me(), 'from'),
-      s => cb(s.docs.map(d => Object.assign({ uid: d.id }, d.data()))), () => cb([])),
+      s => cb(s.docs.map(d => Object.assign({ uid: d.id }, d.data()))), watchErr('las solicitudes', cb)),
     watchFriends: cb => fb.onSnapshot(fb.collection(db, 'friends', me(), 'list'), () => cb(), () => {}),
     watchInvites: cb => fb.onSnapshot(fb.collection(db, 'invites', me(), 'from'),
       s => cb(s.docs.map(d => {
         const v = d.data();
-        return { uid: d.id, name: v.name || 'Un amigo', room: v.room, at: v.at && v.at.toMillis ? v.at.toMillis() : Date.now() };
-      })), () => cb([])),
+        return { uid: d.id, name: v.name || 'Un amigo', room: v.room, at: v.at && v.at.toMillis ? v.at.toMillis() : C.social.now() };
+      })), watchErr('las invitaciones', cb)),
 
     invite: (to, room) => fb.setDoc(D('invites', to, 'from', me()), { name: publicName(), room, at: fb.serverTimestamp() }),
     uninvite: to => fb.deleteDoc(D('invites', to, 'from', me())),

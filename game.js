@@ -6245,6 +6245,27 @@
   const INVITE_MS = 10 * 60 * 1000; // una invitación caduca a los 10 minutos
   const inGame = () => ['play', 'levelup', 'paused', 'countdown'].includes(state);
   const socialOn = () => !!(Cloud.configured && Cloud.user && Cloud.social);
+  // Con la hora del servidor: si el reloj del móvil va adelantado, la invitación no caduca antes de tiempo.
+  const inviteAlive = i => Cloud.social.now() - i.at < INVITE_MS;
+
+  // Llega una invitación nueva: sonido, vibración y título de la pestaña parpadeando si no se está mirando.
+  // Durante una partida no se interrumpe: sale un aviso pequeño y el cartel con «Unirse» al terminar.
+  function inviteArrived(inv) {
+    if (inGame()) toast(`📨 ${inv.name} te invita a su partida online (podrás unirte al terminar)`, true);
+    Sound.play('level');
+    try { navigator.vibrate && navigator.vibrate([120, 80, 120]); } catch (e) { /* nada */ }
+    if (document.hidden) flashTitle(`📨 ${inv.name} te invita`);
+  }
+  let titleTimer = 0;
+  function flashTitle(msg) {
+    const base = document.title.replace(/^📨 .* · /, '');
+    let on = false;
+    clearInterval(titleTimer);
+    titleTimer = setInterval(() => {
+      if (!document.hidden) { clearInterval(titleTimer); document.title = base; return; }
+      on = !on; document.title = on ? `${msg} · ${base}` : base;
+    }, 1000);
+  }
 
   function stopSocial() {
     social.unsub.forEach(u => { try { u(); } catch (e) { /* nada */ } });
@@ -6260,7 +6281,21 @@
     catch (e) { if (social.uid === uid) { social.error = Cloud.message(e); renderFriends(); } return; }
     if (social.uid !== uid) return;
     social.error = '';
-    social.unsub.push(Cloud.social.watchRequests(list => {
+    // Escucha en directo que, si falla, se vuelve a abrir a los 20 s (en vez de quedarse muda).
+    const watch = (fn, cb) => {
+      let unsub = null, retry = 0;
+      const open = () => {
+        unsub = fn(list => {
+          if (list) { cb(list); return; }
+          try { unsub && unsub(); } catch (e) { /* nada */ }
+          clearTimeout(retry);
+          retry = setTimeout(() => { if (social.uid === uid) open(); }, 20000);
+        });
+      };
+      open();
+      social.unsub.push(() => { clearTimeout(retry); unsub && unsub(); });
+    };
+    watch(Cloud.social.watchRequests, list => {
       // Aviso cuando llega una solicitud nueva (no las que ya estaban al entrar).
       if (social.seenReqs && !inGame()) {
         const nw = list.find(r => !social.seenReqs[r.uid]);
@@ -6269,21 +6304,21 @@
       social.seenReqs = Object.fromEntries(list.map(r => [r.uid, 1]));
       social.reqs = list;
       updateFriendsBadge(); renderFriends();
-    }));
+    });
     social.unsub.push(Cloud.social.watchFriends(() => loadFriends()));
-    social.unsub.push(Cloud.social.watchInvites(list => {
-      const fresh = list.filter(i => Date.now() - i.at < INVITE_MS);
+    watch(Cloud.social.watchInvites, list => {
+      const fresh = list.filter(inviteAlive);
       const nw = fresh.find(i => !social.invites.some(o => o.uid === i.uid && o.room === i.room));
       social.invites = fresh;
-      if (nw && !inGame()) Sound.play('level');
+      if (nw) inviteArrived(nw);
       updateInviteCard();
-    }));
+    });
     // Señal de «conectado» cada minuto y refresco de quién está conectado.
     social.timer = setInterval(() => {
       if (document.hidden || !socialOn()) return;
       Cloud.social.ping().catch(() => {});
       if (!$('friends').classList.contains('hidden') || (lobby && lobby.code && !G)) loadFriends();
-      social.invites = social.invites.filter(i => Date.now() - i.at < INVITE_MS);
+      social.invites = social.invites.filter(inviteAlive);
       updateInviteCard();
     }, 60000);
     renderFriends();
