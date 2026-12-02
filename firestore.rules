@@ -30,7 +30,9 @@ service cloud.firestore {
     }
     // Solicitudes de amistad: las envía quien pide; las ven y borran los dos.
     match /friendReqs/{to}/from/{from} {
-      allow read, delete: if request.auth != null && request.auth.uid in [to, from];
+      // `uid == to || uid == from` (y no `in [to, from]`): al escuchar toda la carpeta (list),
+      // con el primer lado basta y no hace falta saber el id de cada documento.
+      allow read, delete: if request.auth != null && (request.auth.uid == to || request.auth.uid == from);
       allow create: if request.auth != null && request.auth.uid == from && from != to;
     }
     // Lista de amigos de cada jugador. El otro lado solo se puede escribir al aceptar
@@ -44,7 +46,7 @@ service cloud.firestore {
     }
     // Invitaciones a una sala online: solo entre amigos.
     match /invites/{to}/from/{from} {
-      allow read, delete: if request.auth != null && request.auth.uid in [to, from];
+      allow read, delete: if request.auth != null && (request.auth.uid == to || request.auth.uid == from);
       allow create, update: if request.auth != null && request.auth.uid == from
         && exists(/databases/$(database)/documents/friends/$(to)/list/$(from));
     }
