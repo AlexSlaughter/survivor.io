@@ -76,6 +76,16 @@ window.Cloud = (() => {
     const snap = await fb.getDoc(fb.doc(db, 'players', C.user.uid));
     return snap.exists() ? snap.data().save || null : null;
   };
+  // Sincroniza de forma atómica: lee el guardado de la nube, lo combina con `merge` y guarda el
+  // resultado en la misma transacción (así un dispositivo nunca pisa lo que guardó otro).
+  // `merge` puede ejecutarse más de una vez si hay otra escritura a la vez: no debe cambiar nada fuera.
+  C.sync = merge => fb.runTransaction(db, async tx => {
+    const ref = fb.doc(db, 'players', C.user.uid);
+    const snap = await tx.get(ref);
+    const out = merge(snap.exists() ? snap.data().save || null : null);
+    tx.set(ref, { save: JSON.parse(JSON.stringify(out)), name: C.user.name, updatedAt: fb.serverTimestamp() });
+    return out;
+  });
   C.store = save => fb.setDoc(fb.doc(db, 'players', C.user.uid), {
     save: JSON.parse(JSON.stringify(save)),
     name: C.user.name,
@@ -102,6 +112,15 @@ window.Cloud = (() => {
     offer: (code, slot, offer) => fb.updateDoc(room(code), { [`slots.${slot}.offer`]: offer }),
     answer: (code, slot, answer, to) => fb.updateDoc(room(code), { [`slots.${slot}.answer`]: answer, [`slots.${slot}.answerTo`]: to }),
     watch: (code, cb) => fb.onSnapshot(room(code), s => cb(s.exists() ? s.data() : null), err => cb(null, err)),
+    // Deja libre una plaza (el invitado que se va, o el anfitrión si el invitado no llega a conectar).
+    // Con `offer`, solo si la plaza sigue con esa oferta (así no se echa a otro que acaba de ocuparla).
+    free: (code, slot, offer) => offer == null
+      ? fb.updateDoc(room(code), { [`slots.${slot}`]: { free: true } })
+      : fb.runTransaction(db, async tx => {
+        const s = await tx.get(room(code));
+        const sl = s.exists() && (s.data().slots || {})[slot];
+        if (sl && sl.offer === offer) tx.update(room(code), { [`slots.${slot}`]: { free: true } });
+      }),
     remove: code => fb.deleteDoc(room(code)),
   };
 
@@ -202,7 +221,7 @@ window.Cloud = (() => {
         const p = await fb.getDoc(D('profiles', d.id)).catch(() => null);
         const pd = p && p.exists() ? p.data() : {};
         const seen = pd.seen && pd.seen.toMillis ? pd.seen.toMillis() : 0;
-        return { uid: d.id, name: pd.name || 'Jugador', code: pd.code || '', online: Date.now() - seen < ONLINE_MS, seen };
+        return { uid: d.id, name: pd.name || 'Jugador', code: pd.code || '', online: C.social.now() - seen < ONLINE_MS, seen };
       }));
       return out.sort((a, b) => (b.online - a.online) || a.name.localeCompare(b.name));
     },

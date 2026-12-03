@@ -7,11 +7,26 @@ service cloud.firestore {
     }
     // Salas del cooperativo online (hasta 4 jugadores): el anfitrión la crea y la borra.
     match /rooms/{code} {
+      // Cambio de un invitado en la plaza `k`: solo esa plaza, y solo si está libre o ya es suya.
+      // Puede ocuparla ({guest}), dejar su oferta ({guest, offer}) o dejarla libre ({free: true}).
+      function guestEdit(k) {
+        let before = resource.data.slots[k];
+        let after = request.resource.data.slots[k];
+        return request.resource.data.slots.diff(resource.data.slots).affectedKeys().hasOnly([k])
+          && (before.get('guest', '') == '' || before.get('guest', '') == request.auth.uid)
+          && ((after.keys().hasOnly(['guest', 'offer']) && after.get('guest', '') == request.auth.uid
+                && (!('offer' in after) || (after.offer is string && after.offer.size() < 60000)))
+              || after == { 'free': true });
+      }
       allow read: if request.auth != null;
-      allow create: if request.auth != null && request.resource.data.host == request.auth.uid;
-      // Los invitados ocupan plazas y dejan su respuesta; el anfitrión no puede cambiar.
+      allow create: if request.auth != null && request.resource.data.host == request.auth.uid
+        && request.resource.data.slots.keys().hasOnly(['1', '2', '3']);
+      // Solo cambian las plazas (nunca el anfitrión). El anfitrión puede contestar y liberar
+      // cualquier plaza; cada invitado, solo la suya.
       allow update: if request.auth != null
-        && request.resource.data.host == resource.data.host;
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['slots'])
+        && request.resource.data.slots.keys().hasOnly(['1', '2', '3'])
+        && (resource.data.host == request.auth.uid || guestEdit('1') || guestEdit('2') || guestEdit('3'));
       allow delete: if request.auth != null && resource.data.host == request.auth.uid;
     }
 

@@ -106,10 +106,7 @@
     if (!o || typeof o !== 'object') throw new Error('guardado no válido');
     const d = defaultSave();
     d.gold = Number.isFinite(+o.gold) ? Math.max(0, Math.floor(+o.gold)) : 0;
-    for (const it of SHOP) {
-      const l = Math.floor(+(o.up && o.up[it.id]) || 0);
-      if (l > 0) d.up[it.id] = Math.min(it.max, l);
-    }
+    d.up = sanitizeUp(o.up);
     const chars = Array.isArray(o.chars) ? o.chars : [];
     for (const c of CHARS) if (c.id !== 'marc' && chars.includes(c.id)) d.chars.push(c.id);
     for (const m of MAPS) {
@@ -148,6 +145,16 @@
     for (const sl of EQUIP_SLOTS) {
       const id = equip && equip[sl.id], it = itemById(id);
       if (it && it.slot === sl.id && out.items[id]) out.equip[sl.id] = id;
+    }
+    return out;
+  }
+
+  // Mejoras de la tienda válidas (las de un invitado online llegan de otro navegador).
+  function sanitizeUp(up) {
+    const out = {};
+    for (const it of SHOP) {
+      const l = Math.floor(+(up && up[it.id]) || 0);
+      if (l > 0) out[it.id] = Math.min(it.max, l);
     }
     return out;
   }
@@ -197,30 +204,42 @@
     clearTimeout(cloudTimer);
     cloudTimer = setTimeout(pushCloud, 1500);
   }
+  // Sube el progreso combinándolo con el que ya hay en la nube (en una transacción): si se ha jugado
+  // en otro dispositivo, no se pierde lo que se consiguió allí.
+  async function syncCloud() {
+    const uid = Cloud.user && Cloud.user.uid;
+    if (!uid) return false;
+    try {
+      let comp = null;
+      const merged = await Cloud.sync(remote => {
+        comp = null;
+        if (!remote) return S;
+        const rs = sanitize(remote);
+        if (rs.compNote) { comp = rs.compNote; delete rs.compNote; }
+        return mergeSaves(S, rs);
+      });
+      // Si mientras tanto se cerró la sesión, no se mezcla nada con este dispositivo.
+      if (!Cloud.user || Cloud.user.uid !== uid) return false;
+      // Se vuelve a combinar con S por si cambió durante la espera (una compra, una partida...).
+      if (merged !== S) { replaceSave(mergeSaves(S, merged)); saveLocal(); }
+      if (comp) showComp(comp);
+      cloudErr = '';
+      return true;
+    } catch (e) {
+      cloudErr = Cloud.message(e);
+      return false;
+    }
+  }
   async function pushCloud() {
-    if (!Cloud.user) return false;
-    try { await Cloud.store(S); cloudErr = ''; return true; }
-    catch (e) { cloudErr = Cloud.message(e); return false; }
+    try { return await syncCloud(); }
     finally { renderAccount(); }
   }
   async function pullCloud(force) {
     if (!Cloud.user || cloudBusy) return;
     if (!force && Date.now() - lastPull < 30000) return;
     cloudBusy = true; lastPull = Date.now();
-    try {
-      const remote = await Cloud.load();
-      if (remote) {
-        const rs = sanitize(remote);
-        if (rs.compNote) { showComp(rs.compNote); delete rs.compNote; }
-        replaceSave(mergeSaves(S, rs)); saveLocal();
-      }
-      await Cloud.store(S);
-      cloudErr = '';
-    } catch (e) {
-      cloudErr = Cloud.message(e);
-    } finally {
-      cloudBusy = false;
-    }
+    try { await syncCloud(); }
+    finally { cloudBusy = false; }
     if (state === 'menu') {
       refreshGold(); updateBest(); renderAccount();
       if (!$('select').classList.contains('hidden')) renderSelect();
@@ -1335,22 +1354,24 @@
     box.innerHTML = '';
     descs.forEach((d, i) => {
       const b = document.createElement('button');
-      const kind = d.kind || 'w';
+      // En online, las tarjetas del invitado vienen del anfitrión: todo el texto se escapa.
+      const kind = ['w', 'p', 'heal'].includes(d.kind) ? d.kind : 'w';
       b.className = `card k-${kind}${d.isNew ? ' is-new' : ''}${d.evo ? ' is-evo' : ''}`;
       b.style.setProperty('--i', i);
       // Barra de niveles: los ya conseguidos llenos y el que se gana ahora brillando.
       let pips = '';
-      if (d.max > 1 && d.cur) {
-        for (let n = 1; n <= d.max; n++) pips += `<span class="cpip${n < d.cur ? ' full' : n === d.cur ? ' next' : ''}"></span>`;
-        pips = `<div class="cpips" aria-label="Nivel ${d.cur} de ${d.max}">${pips}</div>`;
+      const dmax = Math.min(10, Math.floor(+d.max) || 0), dcur = Math.floor(+d.cur) || 0;
+      if (dmax > 1 && dcur) {
+        for (let n = 1; n <= dmax; n++) pips += `<span class="cpip${n < dcur ? ' full' : n === dcur ? ' next' : ''}"></span>`;
+        pips = `<div class="cpips" aria-label="Nivel ${dcur} de ${dmax}">${pips}</div>`;
       }
       const tag = d.evo ? '⭐ Evoluciona' : kind === 'heal' ? 'Curación' : kind === 'p' ? 'Objeto' : 'Arma';
       b.innerHTML =
         `<span class="key">${i + 1}</span><span class="ktag">${tag}</span>` +
-        `<div class="icon"><span>${d.icon}</span></div>` +
-        `<div class="body"><div class="title">${d.title}</div>` +
-        (d.lvl ? `<span class="lvl${d.isNew ? ' new' : ''}">${d.lvl}</span>` : '') + pips +
-        `<div class="desc">${d.desc}</div>${d.hint ? `<div class="hint">${d.hint}</div>` : ''}</div>`;
+        `<div class="icon"><span>${esc(d.icon)}</span></div>` +
+        `<div class="body"><div class="title">${esc(d.title)}</div>` +
+        (d.lvl ? `<span class="lvl${d.isNew ? ' new' : ''}">${esc(d.lvl)}</span>` : '') + pips +
+        `<div class="desc">${esc(d.desc)}</div>${d.hint ? `<div class="hint">${esc(d.hint)}</div>` : ''}</div>`;
       b.addEventListener('click', () => onPick(i));
       box.appendChild(b);
     });
@@ -4233,7 +4254,9 @@
     const p = G.players[idx];
     if (!p || p.down || p.gone || p.ultUsed) return;
     if (G.online === 'guest') {
-      if (idx === G.localIdx && !p.ultReq) { p.ultReq = true; Net.send({ t: 'ult' }); }
+      // Si el anfitrión no la lanza (aún estaba en su cuenta atrás, ya nos veía caídos...), se puede volver a pedir.
+      const now = performance.now();
+      if (idx === G.localIdx && !(now - (p.ultReq || 0) < 1500)) { p.ultReq = now; Net.send({ t: 'ult' }); }
       return;
     }
     castUlt(p);
@@ -5948,7 +5971,7 @@
       case 'p': G.effects.push({ type: 'punch', x: ev[1], y: ev[2], a: ev[3], R: ev[4], life: 0.28, max: 0.28 }); break;
       case 'x': G.effects.push({ type: 'boom', x: ev[1], y: ev[2], R: ev[3], life: 0.35, max: 0.35 }); break;
       case 'w': G.effects.push({ type: 'whip', x: ev[1], y: ev[2], a: ev[3], R: ev[4], h: ev[5], ev: !!ev[6], life: 0.25, max: 0.25 }); break;
-      case 'U': startUlt(ev[1], ev[2], ev[3], ev[4], ev[5], ev[6], ev[7], false); break;
+      case 'U': if (!ULT_DUR[ev[1]] || !G.players[ev[2]]) break; startUlt(ev[1], ev[2], ev[3], ev[4], ev[5], ev[6], ev[7], false); break;
       case 'c': G.effects.push({ type: 'chain', pts: ev[1], ev: !!ev[2], life: 0.25, max: 0.25 }); break;
       case 'i': G.effects.push({ type: 'ice', x: ev[1], y: ev[2], R: ev[3], life: 0.45, max: 0.45 }); break;
     }
@@ -6011,9 +6034,13 @@
     Sound.stopMusic();
     Sound.play(m.win ? 'win' : 'lose');
     const map = mapById(m.map);
-    const r = recordRun(m.win, m.time, map, m.base, 1 + 0.1 * upLvl('codicia') + (gearStats(myGear()).st.gold || 0), Math.min(BOSSES.length, +m.bossKills || 0), !!m.hard);
+    // Los datos vienen del anfitrión: solo números válidos (un valor raro no debe estropear el guardado).
+    const num = (v, max) => { v = +v; return Number.isFinite(v) ? Math.max(0, Math.min(max, v)) : 0; };
+    const time = num(m.time, 3600), base = Math.floor(num(m.base, 100000));
+    const level = Math.floor(num(m.levels && m.levels[G.localIdx], 999)) || 1;
+    const r = recordRun(!!m.win, time, map, base, 1 + 0.1 * upLvl('codicia') + (gearStats(myGear()).st.gold || 0), Math.floor(num(m.bossKills, BOSSES.length)), !!m.hard);
     r.hard = !!m.hard;
-    Object.assign(r, { t: m.time, level: (m.levels && m.levels[G.localIdx]) || m.level || 1, kills: m.kills });
+    Object.assign(r, { t: time, level, kills: Math.floor(num(m.kills, 1e7)) });
     $('retryBtn').classList.add('hidden');
     showEnd(m.win, m.win ? '¡Victoria!' : 'Habéis caído', '🌐 Online: ' + listNames(G.names) + '<br>', r,
       '<br><span id="endWait" class="sub">Esperando a que el anfitrión decida si jugáis otra vez…</span>');
@@ -6032,13 +6059,13 @@
         case 'lvl':
           if (state !== 'levelup') Sound.play('level');
           state = 'levelup'; releaseJoys();
-          G.guestOpts = m.opts; G.guestRr = +m.rr || 0;
-          renderChoices(`¡<span style="color:${PTEXT[G.localIdx]}">Subes al nivel ${m.lv || ''}</span>!`, m.opts, pickIndex, G.guestRr);
+          G.guestOpts = Array.isArray(m.opts) ? m.opts.slice(0, 4) : null; G.guestRr = +m.rr || 0;
+          renderChoices(`¡<span style="color:${PTEXT[G.localIdx]}">Subes al nivel ${Math.floor(+m.lv) || ''}</span>!`, Array.isArray(m.opts) ? m.opts.slice(0, 4) : [], pickIndex, G.guestRr);
           break;
         case 'wait': {
           if (state !== 'levelup') Sound.play('level');
           state = 'levelup'; releaseJoys(); G.guestOpts = null;
-          const who = [].concat(m.who).filter(i => G.names[i] != null);
+          const who = [].concat(m.who).filter(i => Number.isInteger(i) && G.names[i] != null);
           showWaiting(`Esperando a que ${listNames(who.map(i => G.names[i]))} ${who.length > 1 ? 'elijan sus mejoras' : 'elija su mejora'}…`, PTEXT[who[0] || 0]);
           break;
         }
@@ -6124,7 +6151,7 @@
       if (lobby.role === 'host') return;
     }
     if (lobby.role === 'host') {
-      lobby.remotes[slot] = { uid: String(m.uid || ''), name: String(m.name || 'Jugador').slice(0, 40), char: m.char, up: m.up || {}, gear: sanitizeGear(m.items, m.equip), vw: +m.vw || 0, vh: +m.vh || 0 };
+      lobby.remotes[slot] = { uid: String(m.uid || ''), name: String(m.name || 'Jugador').slice(0, 40), char: m.char, up: sanitizeUp(m.up), gear: sanitizeGear(m.items, m.equip), vw: +m.vw || 0, vh: +m.vh || 0 };
       sendRoster();
       if ((state === 'over' || state === 'win') && lastOnline === 'host') $('retryBtn').classList.remove('hidden');
     } else lobbyStatus(`Conectado con ${String(m.name || 'el anfitrión')}. Esperando a que empiece la partida…`);
@@ -6172,6 +6199,9 @@
     if (!slots.length) return;
     // Ya no entra nadie más: se borra la sala, se cierran las plazas libres y se retiran las invitaciones.
     Net.closeRoom();
+    // Quien está conectado pero no llegó a presentarse (o tiene otra versión) se queda fuera: se le
+    // desconecta para que no se quede esperando en la sala para siempre.
+    for (const k of Net.openSlots()) if (!lobby.remotes[k]) Net.drop(k);
     withdrawInvites();
     const rs = slots.map(k => lobby.remotes[k]);
     const online = {
@@ -6347,7 +6377,7 @@
   function seenText(f) {
     if (f.online) return 'Conectado';
     if (!f.seen) return 'Desconectado';
-    const m = Math.floor((Date.now() - f.seen) / 60000);
+    const m = Math.floor((Cloud.social.now() - f.seen) / 60000);
     return m < 60 ? `Hace ${Math.max(1, m)} min` : m < 1440 ? `Hace ${Math.floor(m / 60)} h` : `Hace ${Math.floor(m / 1440)} d`;
   }
   const friendRow = (f, btn) => `<div class="fr${f.online ? ' on' : ''}"><span class="dot"></span>` +
