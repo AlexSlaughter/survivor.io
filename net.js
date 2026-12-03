@@ -38,6 +38,8 @@ window.Net = (() => {
       if (s === 'failed' || s === 'closed') {
         if (p.open) lost(p);
         else if (N.role === 'guest') emit('failed');
+        // Anfitrión: si un invitado no llega a conectar, su plaza vuelve a quedar libre.
+        else freeSlot(slot);
       }
     };
     peers[slot] = p;
@@ -45,9 +47,27 @@ window.Net = (() => {
   }
 
   function lost(p) {
-    if (!p.open) return;
-    p.open = false;
-    emit('closed', { slot: p.slot });
+    if (p.open) {
+      p.open = false;
+      emit('closed', { slot: p.slot });
+    }
+    // Si se va mientras la sala sigue abierta, su plaza queda libre para otro amigo.
+    if (N.role === 'host' && peers[p.slot] === p) freeSlot(p.slot);
+  }
+
+  // Anfitrión: cierra la conexión de una plaza y, si la sala sigue abierta, la marca como libre.
+  function dropPeer(k) {
+    const p = peers[k];
+    if (!p) return;
+    delete peers[k];
+    if (p.ch) p.ch.onclose = null;
+    try { p.pc.close(); } catch (e) { /* nada */ }
+  }
+  function freeSlot(k) {
+    if (!roomLive || !peers[k]) return;
+    const offer = peers[k].offer;
+    dropPeer(k);
+    if (offer && signal && signal.free) signal.free(N.code, k, offer).catch(() => {});
   }
 
   // Compresión de las instantáneas (si los dos navegadores la admiten): ocupan unas 3 veces menos.
@@ -102,6 +122,8 @@ window.Net = (() => {
 
   function close() {
     clearTimeout(timeout);
+    // Invitado: deja libre su plaza (si la sala ya no existe, no pasa nada).
+    if (N.role === 'guest' && N.code && N.slot && signal && signal.free) signal.free(N.code, N.slot).catch(() => {});
     closeRoom();
     for (const k of Object.keys(peers)) {
       const p = peers[k];
@@ -136,7 +158,13 @@ window.Net = (() => {
         busy[k] = true;
         try {
           // Un invitado nuevo (o el mismo que reintenta): se descarta la conexión anterior de esa plaza.
-          if (old) { lost(old); if (old.ch) old.ch.onclose = null; try { old.pc.close(); } catch (e) { /* nada */ } }
+          if (old) {
+            // Se quita de la lista antes de avisar, para no liberar la plaza que ocupa la oferta nueva.
+            delete peers[k];
+            if (old.open) { old.open = false; emit('closed', { slot: k }); }
+            if (old.ch) old.ch.onclose = null;
+            try { old.pc.close(); } catch (e) { /* nada */ }
+          }
           const p = newPeer(k);
           p.offer = sl.offer;
           p.pc.ondatachannel = e => (e.channel.label === 'fast' ? setupFast : setupChannel)(p, e.channel);
@@ -146,6 +174,8 @@ window.Net = (() => {
           if (peers[k] !== p || !roomLive) continue;
           await sig.answer(code, k, JSON.stringify(p.pc.localDescription), sl.offer);
           emit('connecting', { slot: k });
+          // Si el invitado no llega a conectar (cerró la página, red sin salida...), se libera la plaza.
+          setTimeout(() => { if (peers[k] === p && !p.open) freeSlot(k); }, 45000);
         } catch (e) { emit('error', e); }
         finally { busy[k] = false; }
       }
@@ -208,6 +238,8 @@ window.Net = (() => {
   N.sendExcept = (slot, m) => { for (const k in peers) if (k !== slot) sendPeer(peers[k], m); };
   N.openSlots = () => Object.keys(peers).filter(k => peers[k].open).sort();
   Object.defineProperty(N, 'open', { get: () => Object.values(peers).some(p => p.open) });
+  // Anfitrión: echa a un invitado conectado (p. ej. uno que no llegó a presentarse antes de empezar).
+  N.drop = dropPeer;
   N.closeRoom = closeRoom;
   N.close = close;
   N.MAX_PLAYERS = SLOTS.length + 1;
