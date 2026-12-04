@@ -113,7 +113,8 @@ $('lobbyFriends').addEventListener('click', e => {
 });
 click('startBtn', start);
 click('hardBtn', () => { S.hard = !S.hard; save(); renderSelect(); });
-click('endlessBtn', () => { S.endless = !S.endless; save(); renderSelect(); });
+click('endlessBtn', () => { S.endless = !S.endless; if (S.endless) S.bossRush = false; save(); renderSelect(); });
+click('rushBtn', () => { S.bossRush = !S.bossRush; if (S.bossRush) S.endless = false; save(); renderSelect(); });
 click('questsBtn', () => openQuests());
 click('bestiaryBtn', () => { renderBestiary(); showOnly('bestiary'); });
 click('rankBtn', openRank);

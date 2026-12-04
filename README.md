@@ -210,6 +210,16 @@ Además del tiempo, el nivel, las bajas y el oro, la pantalla final muestra **el
 - **📅 Premio diario:** un calendario de 7 días (100, 150, 📦, 250, 300, 🎁 y 💰 el día 7). Sale al entrar si hay premio sin recoger y también desde el botón 📅 del menú. Si te saltas un día, la racha vuelve a empezar.
 - **🔋 Partidas con premio:** las 5 primeras partidas de cada día dan el oro completo; a partir de ahí, la mitad. Las de menos de un minuto no gastan partida. Se ve en el mapa de islas y al terminar cada partida.
 
+### Eventos, Modo Jefes, reto semanal y emotes
+
+- **Eventos en mitad de la partida** (cada ~2 minutos, nunca con un jefe delante): **⭕ el círculo se cierra** (fuera, el gas hace daño; si aguantas, cofre y monedas en el centro), **☄️ lluvia de meteoritos** (zonas rojas que avisan antes de caer; dañan a todos, también a los enemigos) y **💰 cofre dorado custodiado** (una flecha lo señala; derrota a sus guardianes para abrirlo: 2 cofres y una lluvia de monedas).
+- **👹 Modo Jefes** (en la pantalla de personaje): sin hordas, 8 jefes seguidos (la segunda vuelta, más dura). Empiezas con 5 mejoras y ganas 4 con cada jefe. Tiene su propia clasificación (más jefes y menos tiempo, mejor). No se combina con Sin Fin.
+- **🗓️ Reto semanal** (botón en el mapa de islas): cada semana, el mismo mapa y 3 reglas para todos (dos que lo ponen difícil y una que ayuda). Ganarlo da un 💰 Cofre Dorado una vez por semana y tiene clasificación propia. No cuenta para récords ni estrellas.
+- **💬 Emotes en online**: el botón 💬 (o las teclas 5-8) muestra «¡Ayuda!», «¡Aquí!», «¡Bien!» o «¡GG!» sobre tu personaje para todos.
+- **Pantalla final**: confeti al ganar, monedas que vuelan hasta el contador de oro y cofres que se agitan y se abren.
+
+> Para las tablas nuevas de la clasificación (Modo Jefes y reto semanal) hay que **volver a publicar `firestore.rules`** en Firebase.
+
 ### Mapas
 
 Al pulsar **Jugar** aparece el **mapa de islas**: un carrusel con una isla flotante por mapa (Capítulo 1, 2, 3…), cada una con sus adornos y enemigos. Desliza (o usa las flechas, el ratón o ← →) para cambiar de isla; la del centro muestra su dificultad, su oro y tu mejor tiempo. Las islas bloqueadas salen grises con un candado y dicen qué hay que hacer para abrirlas. Pulsa **⚔️ Jugar** (o toca la isla central) y después eliges personaje y modo; arriba se ve el mapa elegido con un botón para cambiarlo.

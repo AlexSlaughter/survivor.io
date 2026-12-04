@@ -262,6 +262,7 @@ const W_STATE = { list: [], idx: 0, raf: 0, drag: null, moved: false };
 
 function openWorlds() {
   refreshGold();
+  sel.weekly = false;
   const list = W_STATE.list = worldOrder();
   const track = $('wTrack');
   track.innerHTML = '';
@@ -434,6 +435,22 @@ function renderSelect() {
     : 'Actívalo para seguir jugando después del Rey del Abismo.') +
     ((S.st || {}).endBest ? ` Tu récord: <b>${fmtTime(S.st.endBest)}</b>.` : '') +
     (mode === 'online' ? ' En online lo decide quien crea la sala.' : '');
+  // Modo Jefes (no se juntan con Sin Fin) y reto semanal (sus reglas sustituyen a los modos).
+  const rb = $('rushBtn'), wk = sel.weekly;
+  rb.classList.toggle('on', !!S.bossRush);
+  rb.setAttribute('aria-pressed', !!S.bossRush);
+  rb.innerHTML = `<span class="hk">👹</span><span class="ht"><b>Modo Jefes</b><small>${S.bossRush ? 'ACTIVADO' : 'desactivado'}</small></span><span class="sw" aria-hidden="true"><i></i></span>`;
+  $('rushInfo').innerHTML = (S.bossRush
+    ? `Sin hordas: ${RUSH_BOSSES} jefes seguidos (la segunda vuelta, más dura). Empiezas con ${RUSH_START_LV} mejoras y ganas ${RUSH_LV_PER_BOSS} con cada jefe. Tiene su propia clasificación.`
+    : 'Actívalo para enfrentarte solo a jefes, uno detrás de otro.') + (mode === 'online' ? ' En online lo decide quien crea la sala.' : '');
+  if (S.bossRush && S.endless) { S.endless = false; }
+  for (const id of ['hardBtn', 'endlessBtn', 'rushBtn']) $(id).closest('.hardRow').classList.toggle('hidden', wk);
+  $('mapChip').classList.toggle('hidden', wk);
+  $('weekBanner').classList.toggle('hidden', !wk);
+  if (wk) {
+    const w = weeklyInfo();
+    $('weekBanner').innerHTML = `<b>🗓️ Reto semanal · ${w.map.emoji} ${esc(w.map.name)}</b><span>${w.rules.map(r => `${WEEK_RULES[r].icon} ${WEEK_RULES[r].name}`).join(' · ')}</span>`;
+  }
   renderEqNote();
   renderCharGrid('chars', 'char');
   if (mode === 'local') renderCharGrid('chars2', 'char2');

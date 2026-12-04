@@ -184,7 +184,7 @@ function sanitizeCfg(c) {
 }
 const defaultSave = () => ({ gold: 0, up: {}, chars: ['marc'], char: 'marc', map: 'bosque', best: {}, wins: {}, sfx: true, music: true, t: 0, mode: 'solo', char2: 'marc', items: {}, equip: {}, comp1: true, eco2: true, ecoSeen: true, hard: false, endless: false, chests: {}, hwins: {}, cfg: defaultCfg(),
   st: {}, bk: {}, ach: {}, mis: { day: null, week: null },
-  stars: {}, starRw: {}, login: { d: '', n: 0 }, daily: { d: '', n: 0 } });
+  stars: {}, starRw: {}, login: { d: '', n: 0 }, daily: { d: '', n: 0 }, bossRush: false, wk: null });
 function loadSave() {
   let s = null;
   try { s = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch (e) { /* sin almacenamiento */ }
@@ -227,6 +227,9 @@ function sanitize(o) {
   }
   d.hard = o.hard === true;
   d.endless = o.endless === true;
+  d.bossRush = o.bossRush === true && !d.endless;
+  d.wk = o.wk && typeof o.wk.k === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.wk.k)
+    ? { k: o.wk.k, done: o.wk.done === true, best: Math.max(0, Math.min(36000, Math.floor(+o.wk.best) || 0)) } : null;
   d.chests = sanitizeChests(o.chests);
   d.st = sanitizeCounts(o.st, ST_KEYS);
   // Guardados de antes de las estadísticas: las victorias ya conseguidas también cuentan.
@@ -351,6 +354,10 @@ function mergeSaves(a, b) {
   m.daily = laterDay(a.daily || { d: '', n: 0 }, b.daily || { d: '', n: 0 });
   m.hard = !!newer.hard;
   m.endless = !!newer.endless;
+  m.bossRush = !!newer.bossRush;
+  // Reto semanal: la semana más reciente; si es la misma, lo mejor de los dos.
+  const wa = a.wk, wb = b.wk;
+  m.wk = !wa || !wb ? wa || wb || null : wa.k !== wb.k ? (wa.k > wb.k ? wa : wb) : { k: wa.k, done: wa.done || wb.done, best: Math.max(wa.best, wb.best) };
   m.t = Math.max(a.t || 0, b.t || 0);
   m.items = {};
   for (const it of ITEMS) { const l = Math.max(a.items[it.id] || 0, b.items[it.id] || 0); if (l) m.items[it.id] = l; }

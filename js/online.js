@@ -37,7 +37,7 @@ function makeSnapshot(who, view) {
       p.side, r1(p.walk), r1(p.inv), p.revives, Math.round(p.stats.speed * (p.slowT > 0 ? 0.55 : 1) * 100) / 100,
       p.weapons.map(w => [w.id, w.lvl, w.evolved ? 1 : 0, Math.round(w.angle * 100) / 100, w.n || 0, r1(w.R || 0), r1(w.br || 0)]),
       p.passives, p.gone ? 1 : 0, p.level, r1(p.xp), p.xpNext, p.slowT > 0 ? 1 : 0, p.ultUsed ? 1 : 0]),
-    e: [], bu: [], eb: [], gm: [], pk: [],
+    e: [], bu: [], eb: [], gm: [], pk: [], evd: G.evd || 0,
   };
   // Para un invitado, más compacto: posiciones relativas a su jugador (`o`) y cada id como la
   // diferencia con el anterior (los ids van casi seguidos), así cada enemigo ocupa mucho menos.
@@ -98,6 +98,7 @@ function startGuest(m) {
   const n = m.chars.length;
   G = {
     online: 'guest', localIdx: m.you || 1, coop: true, map: mapById(m.map), names: m.names, hard: !!m.hard, endless: !!m.endless,
+    bossRush: !!m.rush, week: Array.isArray(m.week) ? m.week.filter(r => WEEK_RULES[r]) : null, evd: null,
     time: 0, kills: 0, gold: 0, shake: 0, boss: null, cx: 0, cy: 0,
     players: m.chars.map((c, i) => viewPlayer(charById(c), i, (i - (n - 1) / 2) * 60)),
     ults: [], cutin: null,
@@ -118,6 +119,7 @@ function applySnapshot(sn) {
   G.snapDt = G.snapDt * 0.75 + Math.max(0.04, Math.min(0.25, (now - G.snapT) / 1000)) * 0.25;
   G.snapT = now;
   G.time = sn.time; G.kills = sn.k; G.gold = sn.g;
+  G.evd = sn.evd || null;
   G.shake = Math.max(G.shake, sn.sh || 0);
   G.boss = sn.b ? { name: sn.b[0], hp: sn.b[1], maxHp: sn.b[2], color: sn.b[3], dead: false } : null;
   sn.p.forEach((v, i) => {
@@ -265,7 +267,7 @@ function guestEnd(m) {
   const killsBy = {};
   for (const b of BESTIARY) { const n = Math.floor(num(m.killsBy && m.killsBy[b.id], 1e7)); if (n) killsBy[b.id] = n; }
   const run = {
-    win: !!m.win, time, map: map.id, hard: !!m.hard, endless: !!m.endless, coop: true,
+    win: !!m.win, time, map: map.id, hard: !!m.hard, endless: !!m.endless, coop: true, rush: !!m.rush, weekly: !!m.week,
     kills: Math.floor(num(m.kills, 1e7)), bossKills, killsBy, level, evos: at('evos', 20), noHit: at('noHit', 36000),
     char: S.char,
     // Sin Renacer: si al terminar le quedan todos los que tenía (en Hardcore no hay).
@@ -273,7 +275,7 @@ function guestEnd(m) {
   };
   const r = recordRun(!!m.win, time, map, base, 1 + 0.06 * upLvl('codicia') + (gearStats(myGear()).st.gold || 0), bossKills, !!m.hard, run);
   r.hard = !!m.hard; r.endless = !!m.endless;
-  Object.assign(r, { t: time, level, kills: Math.floor(num(m.kills, 1e7)) });
+  Object.assign(r, { t: time, bossKills, level, kills: Math.floor(num(m.kills, 1e7)) });
   const me = G.players[G.localIdx];
   r.dmg = dmgHtml(Array.isArray(m.dmg) ? m.dmg[G.localIdx] : null, me && me.ch);
   $('retryBtn').classList.add('hidden');
@@ -308,6 +310,7 @@ Net.onMessage = (m, slot) => {
       case 'paused': guestSetPaused(m.on); break;
       case 'resume': if (state === 'paused') startCountdown(); break;
       case 'end': guestEnd(m); break;
+      case 'emo': showEmote(m.p, m.i); break;
     }
   } else if (G.online === 'host') {
     const idx = G.idxOf[slot];
@@ -319,6 +322,7 @@ Net.onMessage = (m, slot) => {
       case 'pick': choose(G.players[idx], m.i); break;
       case 'reroll': reroll(G.players[idx]); break;
       case 'ult': if (state === 'play') castUlt(G.players[idx]); break;
+      case 'emo': if (EMOTES[m.i]) { showEmote(idx, m.i); Net.send({ t: 'emo', p: idx, i: m.i }); } break;
     }
   }
 };
@@ -343,7 +347,7 @@ addEventListener('resize', () => { if (G && G.online === 'guest') Net.send({ t: 
 
 function myName() { return (Cloud.user && Cloud.user.name) || 'Jugador'; }
 // Versión del protocolo online: si anfitrión e invitado no coinciden, uno tiene la página sin actualizar.
-const NET_VER = 2;
+const NET_VER = 3;
 function myHello() { return { t: 'hello', nv: NET_VER, uid: Cloud.user ? Cloud.user.uid : '', name: myName(), char: S.char, up: S.up, items: S.items, equip: S.equip, vw: VW, vh: VH }; }
 
 function lobbyStatus(text, err) {
@@ -440,7 +444,9 @@ function hostStart() {
   withdrawInvites();
   const rs = slots.map(k => lobby.remotes[k]);
   const online = {
-    map: S.map,
+    map: sel.weekly ? weeklyInfo().map.id : S.map,
+    week: sel.weekly ? weeklyInfo().rules : null,
+    rush: !sel.weekly && !!S.bossRush,
     chars: [S.char, ...rs.map(r => charById(r.char).id)],
     ups: [S.up, ...rs.map(r => r.up)],
     gears: [myGear(), ...rs.map(r => r.gear)],
@@ -454,7 +460,7 @@ function hostStart() {
   G.slotOf = [null, ...slots];
   G.idxOf = Object.fromEntries(slots.map((k, i) => [k, i + 1]));
   lastOnline = 'host';
-  slots.forEach((k, i) => Net.sendTo(k, { t: 'start', map: online.map, chars: online.chars, names: online.names, you: i + 1, hard: online.hard, endless: online.endless }));
+  slots.forEach((k, i) => Net.sendTo(k, { t: 'start', map: online.map, chars: online.chars, names: online.names, you: i + 1, hard: G.hard, endless: G.endless, rush: G.bossRush, week: G.week }));
   beginPlay();
   toast(`🌐 Jugando con ${listNames(rs.map(r => r.name))}` + (isTouch ? ' · arrastra el dedo para moverte' : ''), true);
 }

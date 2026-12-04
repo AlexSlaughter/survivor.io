@@ -24,22 +24,27 @@ const GOLD_MULT_MAX = 2;
 function recordRun(win, t, map, base, goldMult, bossKills = 0, hard = false, run = null) {
   const lockedBefore = MAPS.filter(m => !mapUnlocked(m)).map(m => m.id);
   let record = false, endRecord = false;
-  if (t > (S.best[map.id] || 0)) { S.best[map.id] = t; record = true; }
+  // El Modo Jefes y el reto semanal no cuentan para los récords, las victorias ni las estrellas del mapa.
+  const special = !!(run && (run.rush || run.weekly));
+  if (!special) {
+    if (t > (S.best[map.id] || 0)) { S.best[map.id] = t; record = true; }
+    if (win) S.wins[map.id] = (S.wins[map.id] || 0) + 1;
+    if (win && hard) { S.hwins = S.hwins || {}; S.hwins[map.id] = (S.hwins[map.id] || 0) + 1; }
+  }
   if (run && run.endless && t > ((S.st || {}).endBest || 0)) endRecord = true;
-  if (win) S.wins[map.id] = (S.wins[map.id] || 0) + 1;
-  if (win && hard) { S.hwins = S.hwins || {}; S.hwins[map.id] = (S.hwins[map.id] || 0) + 1; }
+  const weekRw = run && run.weekly ? recordWeekly(win, t) : null;
   // Los extras de oro (Codicia, objetos, personaje) se suman, pero como mucho doblan lo ganado.
   // Partidas con premio: las primeras del día dan el oro completo; después, la mitad.
   const daily = useDailyRun(t);
   const earned = Math.round(base * map.gold * Math.min(GOLD_MULT_MAX, goldMult) * (hard ? HARDCORE.gold : 1) * daily.factor);
-  const stars = awardStars(map, win, t, hard, run ? run.noRevive : false);
+  const stars = special ? [] : awardStars(map, win, t, hard, run ? run.noRevive : false);
   S.gold += earned;
   // En Sin Fin salen muchos jefes: como mucho cuentan 8 para los cofres.
   const loot = rollChests(Math.min(8, bossKills), win, hard);
   const prog = run ? applyRun(run, earned) : { missions: [], achs: [] };
   save();
   if (run) submitScore(run);
-  return { earned, record, endRecord, loot, prog, daily, stars, map, newMaps: MAPS.filter(m => lockedBefore.includes(m.id) && mapUnlocked(m)) };
+  return { earned, record, endRecord, loot, prog, daily, stars, map, weekRw, rush: !!(run && run.rush), weekly: !!(run && run.weekly), newMaps: MAPS.filter(m => lockedBefore.includes(m.id) && mapUnlocked(m)) };
 }
 
 // Daño hecho por cada arma de un jugador: [[id, daño, evolucionada], ...] de mayor a menor.
@@ -80,6 +85,9 @@ function showEnd(win, title, info, r, extra) {
     `<div class="estat"><span class="eic">${ic}</span><b>${val}</b><small>${lb}</small>${badge ? `<span class="ebadge">${badge}</span>` : ''}</div>`;
   const rewards = [
     ...(r.stars || []).map(i => ['star', '⭐', `¡Estrella ${i + 1} en ${r.map.name}!`, `${STAR_INFO[i]} · recoge su premio en el mapa de islas`]),
+    ...(r.weekRw ? [['week', '🗓️', '¡Reto semanal superado!', `${rwLabel(r.weekRw)} · ábrelo en 🎒 Equipo → Cofres`]] : []),
+    ...(r.weekly && !r.weekRw ? [['week', '🗓️', 'Reto semanal', weekState().done ? 'Ya lo superaste esta semana' : `Tu mejor tiempo: ${fmtTime(weekState().best)}`]] : []),
+    ...(r.rush ? [['rush', '👹', 'Modo Jefes', `${r.bossKills || 0}/${RUSH_BOSSES} jefes derrotados`]] : []),
     ...r.newMaps.map(m => ['map', m.emoji, `¡Nuevo mapa: ${m.name}!`, 'Ya puedes jugarlo']),
     ...(r.daily ? [r.daily.factor < 1
       ? ['daily low', '🪫', 'Sin partidas con premio hoy', `Oro a la mitad · mañana tienes ${DAILY_RUNS} más`]
@@ -111,8 +119,53 @@ function showEnd(win, title, info, r, extra) {
     if (k < 1) requestAnimationFrame(step);
   };
   requestAnimationFrame(step);
+  if (!reduced) endFx(win, total);
   $('pauseBtn').classList.add('hidden');
+  $('emoteBtn').classList.add('hidden'); $('emoteBar').classList.add('hidden');
   showOnly('end');
+}
+
+// Animaciones de la pantalla final: confeti al ganar y monedas que vuelan de la medalla al oro.
+function endFx(win, gold) {
+  const panel = $('end').querySelector('.panel');
+  panel.querySelectorAll('.confetti').forEach(c => c.remove());
+  if (win) {
+    const box = document.createElement('div');
+    box.className = 'confetti';
+    const cols = ['#ffd75e', '#ff6fb5', '#4de1ff', '#7dff9a', '#c095f0', '#ff8a3d'];
+    for (let i = 0; i < 46; i++) {
+      const c = document.createElement('i');
+      c.style.cssText = `left:${rand(0, 100)}%;background:${pick(cols)};--d:${rand(0, 0.9).toFixed(2)}s;--t:${rand(1.6, 2.8).toFixed(2)}s;--r:${rand(-540, 540) | 0}deg;--x:${rand(-60, 60) | 0}px`;
+      box.appendChild(c);
+    }
+    panel.appendChild(box);
+    setTimeout(() => box.remove(), 4200);
+  }
+  if (!gold) return;
+  const from = panel.querySelector('.emedal'), to = panel.querySelector('.egold .egic'), goldBox = panel.querySelector('.egold');
+  if (!from || !to) return;
+  const n = Math.min(16, 4 + Math.floor(gold / 60));
+  setTimeout(() => {
+    if (!from.isConnected) return;
+    const a = from.getBoundingClientRect(), b = to.getBoundingClientRect();
+    const ax = a.left + a.width / 2, ay = a.top + a.height / 2, bx = b.left + b.width / 2, by = b.top + b.height / 2;
+    for (let i = 0; i < n; i++) {
+      const c = document.createElement('span');
+      c.className = 'flycoin'; c.textContent = '🪙';
+      document.body.appendChild(c);
+      const mx = (ax + bx) / 2 + rand(-120, 120), my = Math.min(ay, by) - rand(20, 90);
+      const anim = c.animate([
+        { transform: `translate(${ax}px, ${ay}px) scale(.4)`, opacity: 0 },
+        { transform: `translate(${mx}px, ${my}px) scale(1.15)`, opacity: 1, offset: 0.45 },
+        { transform: `translate(${bx}px, ${by}px) scale(.7)`, opacity: 1 },
+      ], { duration: 700, delay: i * 55, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'both' });
+      anim.onfinish = () => {
+        c.remove();
+        goldBox.classList.remove('bump'); void goldBox.offsetWidth; goldBox.classList.add('bump');
+        if (i % 3 === 0) Sound.play('coin');
+      };
+    }
+  }, 300);
 }
 
 // Resumen de la partida para el progreso. En local se cuenta lo mejor de los dos jugadores.
@@ -122,7 +175,7 @@ function runSummary(win, ps) {
     win, time: G.time, map: G.map.id, hard: !!G.hard, endless: !!G.endless, coop: !!G.coop,
     kills: G.kills, bossKills: G.bossKills, killsBy: G.killsBy,
     level: best(p => p.level), evos: best(p => p.evos || 0), noHit: best(p => p.firstHit ?? G.time),
-    char: ps[0].ch.id, noRevive: ps.every(p => !p.revUsed),
+    char: ps[0].ch.id, noRevive: ps.every(p => !p.revUsed), rush: !!G.bossRush, weekly: !!G.week,
   };
 }
 
@@ -141,14 +194,14 @@ function endGame(win) {
   r.hard = G.hard; r.endless = G.endless;
   if (G.online === 'host') {
     Net.send({
-      t: 'end', win, time: t, levels: G.players.map(p => p.level), kills: G.kills, base, map: map.id, bossKills: G.bossKills, hard: G.hard,
+      t: 'end', win, time: t, rush: G.bossRush, week: !!G.week, levels: G.players.map(p => p.level), kills: G.kills, base, map: map.id, bossKills: G.bossKills, hard: G.hard,
       endless: G.endless, dmg: G.players.map(dmgList), killsBy: G.killsBy,
       evos: G.players.map(p => p.evos || 0), noHit: G.players.map(p => Math.round(p.firstHit ?? t)),
     });
   }
   // En local se ven las barras de los dos jugadores; en online, solo las tuyas.
   r.dmg = mine.map(p => dmgHtml(dmgList(p), p.ch, G.coop && !G.online ? `⚔️ Daño de ${pname(p)} · ${esc(p.ch.name)}` : '')).join('');
-  Object.assign(r, { t, level: G.coop ? G.players.map(p => p.level).join(' / ') : G.p.level, kills: G.kills });
+  Object.assign(r, { t, bossKills: G.bossKills, level: G.coop ? G.players.map(p => p.level).join(' / ') : G.p.level, kills: G.kills });
   const who = G.online ? '🌐 Online: ' + listNames(G.names) + '<br>'
     : G.coop ? '👥 Cooperativo: ' + G.players.map(p => esc(p.ch.name)).join(' y ') + '<br>' : '';
   showEnd(win, win ? '¡Victoria!' : (G.coop ? 'Habéis caído' : 'Has caído'), who, r);
