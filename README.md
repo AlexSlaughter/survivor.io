@@ -127,13 +127,13 @@ En **🎒 Equipo** tienes 5 huecos: **arma**, **casco**, **pecho**, **botas** y 
 
 - **El arma equipada es el ataque principal** de cualquier personaje (ver tabla de armas) y además da una pequeña bonificación.
 - Los objetos tienen rareza (**común**, **raro**, **épico** y **legendario**) y se **mejoran con oro** hasta nivel 5. Cada nivel añade un 50% de la bonificación base.
-- **No se compran directamente**: salen en **🎰 cofres con ruleta**, que se compran con oro o se **ganan jugando**: cada jefe derrotado tiene un 25% de dar un 📦 Cofre de Madera y ganar la partida da uno seguro. Los cofres ganados se abren gratis en *Equipo → Cofres*. Si te toca un objeto que ya tienes, sube de nivel, y si ya estaba al máximo recibes oro.
+- **No se compran directamente**: salen en **🎰 cofres con ruleta**, que se compran con oro o se **ganan jugando**: cada jefe derrotado tiene un 12% de dar un 📦 Cofre de Madera y ganar la partida, un 50%. Con la ⚗️ Fusión, los cofres son más difíciles de conseguir. Los cofres ganados se abren gratis en *Equipo → Cofres*. Si te toca un objeto que ya tienes, sube de nivel, y si ya estaba al máximo recibes oro.
 
 | Cofre | Precio | Común | Raro | Épico | Legendario |
 |---|---|---|---|---|---|
-| 📦 Madera | 200 | 69,5% | 25% | 5% | 0,5% |
-| 🎁 Plata | 600 | 30% | 50% | 17% | 3% |
-| 💰 Dorado | 1500 | — | 40% | 45% | 15% |
+| 📦 Madera | 450 | 69,5% | 25% | 5% | 0,5% |
+| 🎁 Plata | 1300 | 30% | 50% | 17% | 3% |
+| 💰 Dorado | 3200 | — | 40% | 45% | 15% |
 | 👑 Legendario | Solo en Hardcore | — | — | — | 100% |
 - En cooperativo local el equipo lo lleva J1. En online, cada jugador lleva el suyo.
 
@@ -154,7 +154,7 @@ En **📖 Catálogo** puedes ver todos los objetos, también los que aún no tie
 En la pantalla de selección, pulsa **💀 Hardcore** para activarlo (en online lo decide quien crea la sala). Se puede jugar en cualquier mapa y modo.
 
 - Enemigos con **+60% de vida** y **+50% de daño**, un 30% más numerosos, jefes un 50% más duros y **sin Renacer**.
-- Recompensa: **oro ×1,8** (se multiplica con el del mapa), un 35% de **🎁 Cofre de Plata** por cada jefe y, al ganar, un **👑 Cofre Legendario** (100% legendario), que no se puede comprar.
+- Recompensa: **oro ×1,8** (se multiplica con el del mapa), un 20% de **🎁 Cofre de Plata** por cada jefe y, al ganar, un **👑 Cofre Legendario** (100% legendario), que no se puede comprar.
 - Los mapas ganados en Hardcore muestran 💀.
 
 ### ♾️ Modo Sin Fin
@@ -206,19 +206,34 @@ Además del tiempo, el nivel, las bajas y el oro, la pantalla final muestra **el
 
 ### Estrellas, premio diario y partidas con premio
 
-- **⭐ Estrellas por capítulo:** cada isla del mapa da hasta 3 estrellas: sobrevivir 5:00, ganar, y ganar sin usar Renacer (o en Hardcore). Cada estrella tiene su premio (oro, 📦 Cofre de Madera y 🎁 Cofre de Plata; en los mapas de pesadilla, Plata y 💰 Dorado), que se recoge en el mapa de islas. Las islas con premios pendientes muestran 🎁 y el botón Jugar del menú lleva la cuenta. Las estrellas ya conseguidas antes de que existieran se cuentan solas.
-- **📅 Premio diario:** un calendario de 7 días (100, 150, 📦, 250, 300, 🎁 y 💰 el día 7). Sale al entrar si hay premio sin recoger y también desde el botón 📅 del menú. Si te saltas un día, la racha vuelve a empezar.
+- **⭐ Estrellas por capítulo:** cada isla del mapa da hasta 3 estrellas: sobrevivir 5:00, ganar, y ganar sin usar Renacer (o en Hardcore). Cada estrella tiene su premio (oro, más oro y un 📦 Cofre de Madera; en los mapas de pesadilla, un 🎁 Cofre de Plata), que se recoge en el mapa de islas. Las islas con premios pendientes muestran 🎁 y el botón Jugar del menú lleva la cuenta. Las estrellas ya conseguidas antes de que existieran se cuentan solas.
+- **📅 Premio diario:** un calendario de 7 días (100, 150, 200, 250, 📦, 350 y 🎁 el día 7). Sale al entrar si hay premio sin recoger y también desde el botón 📅 del menú. Si te saltas un día, la racha vuelve a empezar.
 - **🔋 Partidas con premio:** las 5 primeras partidas de cada día dan el oro completo; a partir de ahí, la mitad. Las de menos de un minuto no gastan partida. Se ve en el mapa de islas y al terminar cada partida.
 
 ### Eventos, Modo Jefes, reto semanal y emotes
 
 - **Eventos en mitad de la partida** (cada ~2 minutos, nunca con un jefe delante): **⭕ el círculo se cierra** (fuera, el gas hace daño; si aguantas, cofre y monedas en el centro), **☄️ lluvia de meteoritos** (zonas rojas que avisan antes de caer; dañan a todos, también a los enemigos) y **💰 cofre dorado custodiado** (una flecha lo señala; derrota a sus guardianes para abrirlo: 2 cofres y una lluvia de monedas).
 - **👹 Modo Jefes** (en la pantalla de personaje): sin hordas, 8 jefes seguidos (la segunda vuelta, más dura). Empiezas con 5 mejoras y ganas 4 con cada jefe. Tiene su propia clasificación (más jefes y menos tiempo, mejor). No se combina con Sin Fin.
-- **🗓️ Reto semanal** (botón en el mapa de islas): cada semana, el mismo mapa y 3 reglas para todos (dos que lo ponen difícil y una que ayuda). Ganarlo da un 💰 Cofre Dorado una vez por semana y tiene clasificación propia. No cuenta para récords ni estrellas.
+- **🗓️ Reto semanal** (botón en el mapa de islas): cada semana, el mismo mapa y 3 reglas para todos (dos que lo ponen difícil y una que ayuda). Ganarlo da un 🎁 Cofre de Plata una vez por semana y tiene clasificación propia. No cuenta para récords ni estrellas.
 - **💬 Emotes en online**: el botón 💬 (o las teclas 5-8) muestra «¡Ayuda!», «¡Aquí!», «¡Bien!» o «¡GG!» sobre tu personaje para todos.
 - **Pantalla final**: confeti al ganar, monedas que vuelan hasta el contador de oro y cofres que se agitan y se abren.
 
 > Para las tablas nuevas de la clasificación (Modo Jefes y reto semanal) hay que **volver a publicar `firestore.rules`** en Firebase.
+
+### Mascotas y fusión de objetos
+
+- **🐾 Mascotas** (Equipo → Mascotas): te siguen en la partida y ayudan. Se compran con oro, se mejoran hasta el nivel 5 y llevas una a la vez. También funcionan en online (cada uno con la suya).
+
+| Mascota | Qué hace | Precio |
+|---|---|---|
+| 🐶 Toby, el perro | Trae los cristales y monedas cercanos cada pocos segundos | 🪙 600 |
+| 🦉 Búho Sabio | Dispara plumas al enemigo más cercano | 🪙 900 |
+| 🐢 Tortuga Escudo | -1 daño recibido (-2 desde Nv. 4) y más vida | 🪙 1000 |
+| 🐱 Gato Curandero | Te cura cada pocos segundos | 🪙 1200 |
+| 🧚 Hada de la Suerte | Más experiencia y más suerte con el botín | 🪙 1500 |
+| 🐉 Dragoncito | Escupe bolas de fuego que explotan | 🪙 2000 |
+
+- **⚗️ Fusión** (Equipo → Fusión): elige 3 objetos de la misma rareza (sin equipar) y se convierten en uno al azar de la rareza siguiente (primero los que aún no tienes). El nuevo empieza al nivel más bajo de los tres; si ya lo tenías, sube un nivel. Cuesta 100 / 250 / 600 de oro (común / raro / épico). Los legendarios no se fusionan.
 
 ### Mapas
 

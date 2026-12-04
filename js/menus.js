@@ -540,6 +540,8 @@ function renderEquip() {
   const box = $('eqList');
   box.innerHTML = '';
   if (eqTab === 'chests') { renderChests(box); return; }
+  if (eqTab === 'pets') { renderPets(box); return; }
+  if (eqTab === 'fuse') { renderFusion(box); return; }
   const order = it => EQUIP_SLOTS.findIndex(sl => sl.id === it.slot) * 10 + Object.keys(RARITY).indexOf(it.rarity);
   const catalog = eqTab === 'catalog';
   const base = ITEMS.filter(it => catalog || !!S.items[it.id]);

@@ -12,7 +12,7 @@ function rollChests(bossKills, win, hard) {
   // El jefe final cuenta para la victoria, no para la probabilidad de cofre.
   const kills = win ? Math.max(0, bossKills - 1) : bossKills;
   for (let i = 0; i < kills; i++) if (Math.random() < R.bossChance) got.push(R.boss);
-  if (win) got.push(R.win);
+  if (win && Math.random() < (R.winChance ?? 1)) got.push(R.win);
   S.chests = S.chests || {};
   for (const id of got) S.chests[id] = Math.min(99, (S.chests[id] || 0) + 1);
   return got.map(id => CHESTS.find(c => c.id === id));
@@ -39,8 +39,8 @@ function recordRun(win, t, map, base, goldMult, bossKills = 0, hard = false, run
   const earned = Math.round(base * map.gold * Math.min(GOLD_MULT_MAX, goldMult) * (hard ? HARDCORE.gold : 1) * daily.factor);
   const stars = special ? [] : awardStars(map, win, t, hard, run ? run.noRevive : false);
   S.gold += earned;
-  // En Sin Fin salen muchos jefes: como mucho cuentan 8 para los cofres.
-  const loot = rollChests(Math.min(8, bossKills), win, hard);
+  // En Sin Fin y en el Modo Jefes salen muchos jefes: como mucho cuentan 4 para los cofres.
+  const loot = rollChests(Math.min(4, bossKills), win, hard);
   const prog = run ? applyRun(run, earned) : { missions: [], achs: [] };
   save();
   if (run) submitScore(run);
@@ -58,12 +58,13 @@ const fmtNum = n => n >= 1e6 ? (n / 1e6).toFixed(1).replace('.', ',') + ' M' : n
 // Barras con el daño de cada arma (`ch`: personaje, para el nombre de su definitiva).
 function dmgHtml(rows, ch, title) {
   if (!Array.isArray(rows) || !rows.length) return '';
-  const clean = rows.filter(r => Array.isArray(r) && (WEAPONS[r[0]] || r[0] === 'ult' || PASSIVES[r[0]]) && Number.isFinite(+r[1]) && +r[1] > 0);
+  const clean = rows.filter(r => Array.isArray(r) && (WEAPONS[r[0]] || r[0] === 'ult' || PASSIVES[r[0]] || petDmgInfo(r[0])) && Number.isFinite(+r[1]) && +r[1] > 0);
   if (!clean.length) return '';
   const total = clean.reduce((a, r) => a + +r[1], 0), top = +clean[0][1];
   const rowsH = clean.map(([id, v, evo], i) => {
     let icon, name, kind;
-    if (id === 'ult') { icon = (ch && ch.ult && ch.ult.icon) || '🌟'; name = (ch && ch.ult && ch.ult.name) || 'Definitiva'; kind = 'ult'; }
+    if (petDmgInfo(id)) { const pi = petDmgInfo(id); icon = pi.icon; name = pi.name; kind = 'pet'; }
+    else if (id === 'ult') { icon = (ch && ch.ult && ch.ult.icon) || '🌟'; name = (ch && ch.ult && ch.ult.name) || 'Definitiva'; kind = 'ult'; }
     else if (WEAPONS[id]) { const d = WEAPONS[id]; icon = d.icon; name = evo && d.evoName ? d.evoName : d.name; kind = d.main ? 'main' : evo ? 'evo' : 'w'; }
     else { icon = PASSIVES[id].icon; name = PASSIVES[id].name; kind = 'p'; }
     const pct = Math.round(+v / total * 100);

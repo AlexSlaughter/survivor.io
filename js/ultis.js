@@ -886,6 +886,7 @@ function screenViews() {
 function render(dt) {
   ctx = mainCtx;
   if (!G) { renderMenuBg(dt); return; }
+  followPets(dt);
   ctx.fillStyle = G.map.bg;
   ctx.fillRect(0, 0, W, H);
   const shk = S.cfg.shake ? G.shake : 0;
@@ -910,6 +911,7 @@ function render(dt) {
     drawGems();
     drawPickups();
     for (const e of G.enemies) if (inView(e.x, e.y, e.r * 2 + 20)) drawEnemy(e);
+    drawPets();
     drawPlayers();
     drawOrbs();
     drawBullets();

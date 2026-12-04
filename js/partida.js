@@ -27,7 +27,7 @@ function gearStats(gear) {
   }
   return { st, weapon, weaponLvl };
 }
-const myGear = () => ({ items: S.items, equip: S.equip });
+const myGear = () => ({ items: S.items, equip: S.equip, pet: S.pet && S.pets[S.pet] ? { id: S.pet, lvl: S.pets[S.pet] } : null });
 
 // `up` son las mejoras de la tienda de quien controla al personaje (en online, las del invitado).
 function makePlayer(ch, idx, x, up = S.up, gear = null) {
@@ -67,6 +67,13 @@ function makePlayer(ch, idx, x, up = S.up, gear = null) {
   // El ataque principal lo da el arma equipada; sin arma, la pistola básica.
   p.startWeapon = g.weapon || 'basico';
   p.startWeaponLvl = g.weapon ? g.weaponLvl : 1;
+  // Mascota: las pasivas suman aquí; las que actúan, en la partida (ver js/mascotas.js).
+  const pet = gear && gear.pet && sanitizePet(gear.pet);
+  if (pet) {
+    p.pet = { id: pet.id, lvl: pet.lvl, x: x - 30, y: 20, t: 1.5 };
+    if (pet.id === 'tortuga') { s.armor += pet.lvl >= 4 ? 2 : 1; p.maxHp += 5 * pet.lvl; }
+    if (pet.id === 'hada') { s.xp += 0.06 + 0.03 * pet.lvl; s.luck += 0.05 * pet.lvl; }
+  }
   p.maxHp = Math.max(1, Math.round(p.maxHp));
   p.hp = p.maxHp;
   return p;
