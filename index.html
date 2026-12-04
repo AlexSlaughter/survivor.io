@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@600;700;800&family=Nunito:wght@400;600;700;800;900&display=swap">
-  <link rel="stylesheet" href="style.css?v=202611301800">
+  <link rel="stylesheet" href="style.css?v=202612041200">
 </head>
 <body>
   <canvas id="game"></canvas>
@@ -140,6 +140,10 @@
         <li>🪙 Gana oro en cada partida y gástalo en la <b>tienda</b>, en nuevos <b>personajes</b> y desbloquea <b>mapas</b> más difíciles.</li>
         <li>👥 <b>Cooperativo local</b>: J1 juega con WASD y J2 con las flechas, con un mando cada uno, o en una pantalla táctil. La pantalla se parte en dos y cada uno ve a su personaje en el centro. Cada jugador tiene su experiencia y su nivel (sube con los cristales que recoge él); el oro es compartido y podéis reanimaros.</li>
         <li>🌐 <b>Online</b>: con la sesión iniciada, uno crea una sala y hasta 3 amigos se unen con su código de 5 letras, o los invitas directamente desde la sala si los tienes en <b>👥 Amigos</b>. Cada uno juega en su dispositivo, con su personaje en el centro y su propio nivel. Cuantos más jugadores, más enemigos.</li>
+        <li>🎯 <b>Retos</b>: cada día salen 3 misiones nuevas y cada semana otras 3, y hay 70 <b>logros</b>. Al completarlos, recoge el oro o el cofre en <b>🎯 Retos</b>.</li>
+        <li>♾️ <b>Modo Sin Fin</b>: actívalo al elegir personaje y la partida sigue después del Rey del Abismo, cada vez más difícil. La victoria ya cuenta; aguanta todo lo que puedas.</li>
+        <li>🏅 <b>Clasificación</b>: con la sesión iniciada, tu mejor marca de cada mapa sale en la tabla de todos o en la de tus amigos. 📖 El <b>Bestiario</b> guarda los enemigos que has derrotado.</li>
+        <li>⚙️ En <b>Ajustes</b> (la rueda de arriba) cambias el volumen, la vibración de pantalla, la calidad gráfica y los números de daño. Los <b>críticos</b> salen en rojo y más grandes.</li>
         <li>⏸ <b>P</b> / <b>Esc</b> / <b>Start</b> para pausar. Teclas <b>1-4</b> (o A/B/X/Y en el mando) para elegir mejoras.</li>
       </ul>
       <div class="actions"><button class="back">Volver</button></div>
@@ -364,10 +368,22 @@
   </div>
 
   <script src="firebase-config.js?v=202611300002"></script>
-  <script src="cloud.js?v=202612031200"></script>
+  <script src="cloud.js?v=202612041200"></script>
   <script src="net.js?v=202612031200"></script>
-  <script src="data.js?v=202611262000"></script>
-  <script src="audio.js?v=202611251200"></script>
-  <script src="game.js?v=202612031200"></script>
+  <script src="data.js?v=202612041200"></script>
+  <script src="audio.js?v=202612041200"></script>
+  <!-- El juego: scripts clásicos que comparten el ámbito global, en este orden (ver js/nucleo.js). -->
+  <script src="js/nucleo.js?v=202612041200"></script>
+  <script src="js/partida.js?v=202612041200"></script>
+  <script src="js/armas.js?v=202612041200"></script>
+  <script src="js/enemigos.js?v=202612041200"></script>
+  <script src="js/dibujo.js?v=202612041200"></script>
+  <script src="js/ultis.js?v=202612041200"></script>
+  <script src="js/menus.js?v=202612041200"></script>
+  <script src="js/online.js?v=202612041200"></script>
+  <script src="js/flujo.js?v=202612041200"></script>
+  <script src="js/progreso.js?v=202612041200"></script>
+  <script src="js/fin.js?v=202612041200"></script>
+  <script src="js/inicio.js?v=202612041200"></script>
 </body>
 </html>

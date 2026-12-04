@@ -2,7 +2,7 @@
 /*
  * Cuentas y guardado en la nube con Firebase (Auth + Firestore).
  * El SDK solo se descarga si firebase-config.js tiene un proyecto configurado.
- * Avisa a game.js con los eventos de ventana 'cloud' (cambio de estado) y 'cloud-login'.
+ * Avisa al juego (js/) con los eventos de ventana 'cloud' (cambio de estado) y 'cloud-login'.
  */
 window.Cloud = (() => {
   const cfg = window.FIREBASE_CONFIG || {};

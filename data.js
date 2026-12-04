@@ -190,7 +190,7 @@ window.HN_DATA = {
       summon: { range: 290, cd: 7, n: 2, type: 'arana' } },
   },
 
-  // Logros: `stat` es la estadística que se mide (ver STAT_GET en game.js) y `goal`, la meta.
+  // Logros: `stat` es la estadística que se mide (ver statValue en js/progreso.js) y `goal`, la meta.
   // Recompensa: `g` (oro) o `c` (un cofre, que se abre en Equipo → Cofres).
   ACHIEVEMENTS: [
     { id: 'kills1',   icon: '🗡️', name: 'Primeros pasos',      desc: 'Derrota 100 enemigos',                     stat: 'kills',   goal: 100,    rw: { g: 50 } },
