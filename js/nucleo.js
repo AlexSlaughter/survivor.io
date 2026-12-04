@@ -182,7 +182,7 @@ function sanitizeCfg(c) {
   if (QUALITY.includes(c.q)) d.q = c.q;
   return d;
 }
-const defaultSave = () => ({ gold: 0, up: {}, chars: ['marc'], char: 'marc', map: 'bosque', best: {}, wins: {}, sfx: true, music: true, t: 0, mode: 'solo', char2: 'marc', items: {}, equip: {}, comp1: true, eco2: true, hard: false, endless: false, chests: {}, hwins: {}, cfg: defaultCfg(),
+const defaultSave = () => ({ gold: 0, up: {}, chars: ['marc'], char: 'marc', map: 'bosque', best: {}, wins: {}, sfx: true, music: true, t: 0, mode: 'solo', char2: 'marc', items: {}, equip: {}, comp1: true, eco2: true, ecoSeen: true, hard: false, endless: false, chests: {}, hwins: {}, cfg: defaultCfg(),
   st: {}, bk: {}, ach: {}, mis: { day: null, week: null } });
 function loadSave() {
   let s = null;
@@ -200,8 +200,12 @@ function loadSave() {
   return d;
 }
 const S = loadSave();
+// Avisos de compensación o reajuste: se guardan aparte (en este dispositivo) hasta que el jugador
+// pulsa «Entendido», para que no se pierdan si se recarga la página sin haberlos leído.
+const NOTICE_KEY = 'hn_notice';
 let pendingComp = null;
-if (S.compNote) { pendingComp = S.compNote; delete S.compNote; try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { /* nada */ } }
+try { pendingComp = JSON.parse(localStorage.getItem(NOTICE_KEY)); } catch (e) { /* nada */ }
+if (S.compNote) { pendingComp = S.compNote; delete S.compNote; try { localStorage.setItem(NOTICE_KEY, JSON.stringify(pendingComp)); localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { /* nada */ } }
 function saveLocal() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { /* sin almacenamiento */ } }
 function save() { S.t = Date.now(); saveLocal(); queueCloud(); }
 
@@ -251,7 +255,13 @@ function sanitize(o) {
       d.compNote = d.compNote ? { gold: d.compNote.gold + e.gold, names: d.compNote.names, eco: e } : { gold: e.gold, names: [], eco: e };
     }
   }
+  // Guardados que se reajustaron con la versión anterior, cuyo aviso podía perderse sin leerlo:
+  // se les explica una vez, de forma general, si tienen progreso.
+  else if (o.ecoSeen !== true && (Object.keys(d.up).length || Object.keys(d.items).length || d.st.runs)) {
+    d.compNote = { gold: 0, names: [], eco: { gold: 0, names: [], generic: true } };
+  }
   d.eco2 = true;
+  d.ecoSeen = true;
   return d;
 }
 

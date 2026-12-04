@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@600;700;800&family=Nunito:wght@400;600;700;800;900&display=swap">
-  <link rel="stylesheet" href="style.css?v=202612042300">
+  <link rel="stylesheet" href="style.css?v=202612050100">
 </head>
 <body>
   <canvas id="game"></canvas>
@@ -23,6 +23,14 @@
   <div id="chestPops"></div>
   <div id="inviteCard" class="hidden" role="alert"></div>
   <div id="countdown" class="hidden" aria-live="assertive"></div>
+  <!-- Aviso importante (compensación o reajuste de precios): se queda hasta pulsar «Entendido» -->
+  <div id="notice" class="hidden" role="dialog" aria-modal="true" aria-labelledby="noticeTitle">
+    <div class="ntBox">
+      <h2 id="noticeTitle">📢 Aviso</h2>
+      <div id="noticeBody"></div>
+      <button id="noticeOk" class="primary big">Entendido</button>
+    </div>
+  </div>
 
   <!-- Menú principal -->
   <div id="menu" class="overlay">
@@ -69,7 +77,6 @@
         <button id="helpBtn" class="linkBtn">❓ Cómo jugar</button>
         <p id="accBadge" class="best"></p>
       </div>
-      <p id="compNote" class="compnote hidden"></p>
     </div>
   </div>
 
@@ -404,22 +411,22 @@
   </div>
 
   <script src="firebase-config.js?v=202611300002"></script>
-  <script src="cloud.js?v=202612042300"></script>
+  <script src="cloud.js?v=202612050100"></script>
   <script src="net.js?v=202612031200"></script>
-  <script src="data.js?v=202612042300"></script>
-  <script src="audio.js?v=202612042300"></script>
+  <script src="data.js?v=202612050100"></script>
+  <script src="audio.js?v=202612050100"></script>
   <!-- El juego: scripts clásicos que comparten el ámbito global, en este orden (ver js/nucleo.js). -->
-  <script src="js/nucleo.js?v=202612042300"></script>
-  <script src="js/partida.js?v=202612042300"></script>
-  <script src="js/armas.js?v=202612042300"></script>
-  <script src="js/enemigos.js?v=202612042300"></script>
-  <script src="js/dibujo.js?v=202612042300"></script>
-  <script src="js/ultis.js?v=202612042300"></script>
-  <script src="js/menus.js?v=202612042300"></script>
-  <script src="js/online.js?v=202612042300"></script>
-  <script src="js/flujo.js?v=202612042300"></script>
-  <script src="js/progreso.js?v=202612042300"></script>
-  <script src="js/fin.js?v=202612042300"></script>
-  <script src="js/inicio.js?v=202612042300"></script>
+  <script src="js/nucleo.js?v=202612050100"></script>
+  <script src="js/partida.js?v=202612050100"></script>
+  <script src="js/armas.js?v=202612050100"></script>
+  <script src="js/enemigos.js?v=202612050100"></script>
+  <script src="js/dibujo.js?v=202612050100"></script>
+  <script src="js/ultis.js?v=202612050100"></script>
+  <script src="js/menus.js?v=202612050100"></script>
+  <script src="js/online.js?v=202612050100"></script>
+  <script src="js/flujo.js?v=202612050100"></script>
+  <script src="js/progreso.js?v=202612050100"></script>
+  <script src="js/fin.js?v=202612050100"></script>
+  <script src="js/inicio.js?v=202612050100"></script>
 </body>
 </html>
