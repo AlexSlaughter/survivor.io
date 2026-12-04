@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@600;700;800&family=Nunito:wght@400;600;700;800;900&display=swap">
-  <link rel="stylesheet" href="style.css?v=202612041200">
+  <link rel="stylesheet" href="style.css?v=202612041800">
 </head>
 <body>
   <canvas id="game"></canvas>
@@ -28,7 +28,10 @@
   <div id="menu" class="overlay">
     <div class="panel">
       <div class="topbar">
-        <span class="gold">🪙 <b class="goldAmt">0</b></span>
+        <span class="tleft">
+          <span class="gold">🪙 <b class="goldAmt">0</b></span>
+          <button id="accountBtn" class="accChip" title="Cuenta"><span id="accChipTxt">👤 Cuenta</span></button>
+        </span>
         <span class="toggles">
           <button class="tgl" data-t="sfx" aria-label="Efectos de sonido"></button>
           <button class="tgl" data-t="music" aria-label="Música"></button>
@@ -37,21 +40,35 @@
       </div>
       <h1>Horda<br><span>Nocturna</span></h1>
       <p class="tag">Sobrevive 10 minutos y derrota al <b>Rey del Abismo</b>.</p>
-      <div class="stack">
-        <button id="playBtn" class="primary big">Jugar</button>
-        <div class="row2">
-          <button id="equipBtn">🎒 Equipo</button>
-          <button id="shopBtn">🛒 Tienda</button>
-          <button id="helpBtn">❓ Cómo jugar</button>
-          <button id="accountBtn">👤 Cuenta</button>
-          <button id="friendsBtn">👥 Amigos <span id="friendsBadge" class="fbadge hidden"></span></button>
-          <button id="questsBtn">🎯 Retos <span id="questsBadge" class="fbadge hidden"></span></button>
-          <button id="rankBtn">🏅 Clasificación</button>
-          <button id="bestiaryBtn">📖 Bestiario</button>
-        </div>
-      </div>
+      <button id="playBtn" class="primary big">Jugar</button>
       <p id="bestTime" class="best"></p>
-      <p id="accBadge" class="best"></p>
+      <nav class="mgroups" aria-label="Menú">
+        <section class="mgroup">
+          <h3>⚔️ Prepárate</h3>
+          <div class="mtiles">
+            <button id="equipBtn" class="mtile"><span class="mi">🎒</span><span class="mt"><b>Equipo</b><small>Armas, armadura y cofres</small></span></button>
+            <button id="shopBtn" class="mtile"><span class="mi">🛒</span><span class="mt"><b>Tienda</b><small>Mejoras permanentes</small></span></button>
+          </div>
+        </section>
+        <section class="mgroup">
+          <h3>🏆 Progreso</h3>
+          <div class="mtiles">
+            <button id="questsBtn" class="mtile"><span class="mi">🎯</span><span class="mt"><b>Retos</b><small>Misiones y logros</small></span><span id="questsBadge" class="fbadge hidden"></span></button>
+            <button id="bestiaryBtn" class="mtile"><span class="mi">📖</span><span class="mt"><b>Bestiario</b><small>Enemigos derrotados</small></span></button>
+          </div>
+        </section>
+        <section class="mgroup">
+          <h3>🌐 Comunidad</h3>
+          <div class="mtiles">
+            <button id="friendsBtn" class="mtile"><span class="mi">👥</span><span class="mt"><b>Amigos</b><small>Añade e invita</small></span><span id="friendsBadge" class="fbadge hidden"></span></button>
+            <button id="rankBtn" class="mtile"><span class="mi">🏅</span><span class="mt"><b>Clasificación</b><small>Mejores marcas</small></span></button>
+          </div>
+        </section>
+      </nav>
+      <div class="mfoot">
+        <button id="helpBtn" class="linkBtn">❓ Cómo jugar</button>
+        <p id="accBadge" class="best"></p>
+      </div>
       <p id="compNote" class="compnote hidden"></p>
     </div>
   </div>
@@ -137,12 +154,13 @@
         <li>⭐ Lleva un arma a <b>Nv. 5</b>, consigue su objeto clave y abre un <b>cofre</b> (lo sueltan élites y jefes) para <b>evolucionarla</b>.</li>
         <li>🔫 Todos empiezan con la <b>pistola</b> (ataque básico). El <b>arma equipada</b> (escopeta, subfusil, katana, francotirador…) es el ataque principal de cualquier personaje; los personajes solo cambian estadísticas.</li>
         <li>🎒 En <b>Equipo</b> te pones un arma, casco, pecho, botas y amuleto. Se consiguen en <b>cofres con ruleta</b> (que se compran con oro) y como botín de los jefes, y se mejoran con oro.</li>
-        <li>🪙 Gana oro en cada partida y gástalo en la <b>tienda</b>, en nuevos <b>personajes</b> y desbloquea <b>mapas</b> más difíciles.</li>
+        <li>🪙 Gana oro en cada partida y gástalo en la <b>tienda</b>, en nuevos <b>personajes</b> y desbloquea <b>mapas</b> más difíciles. Los cinco últimos son <b>☠️ mapas de pesadilla</b>: enemigos con mucha más vida, más daño y más numerosos, pensados para cuando lo tienes todo al máximo.</li>
         <li>👥 <b>Cooperativo local</b>: J1 juega con WASD y J2 con las flechas, con un mando cada uno, o en una pantalla táctil. La pantalla se parte en dos y cada uno ve a su personaje en el centro. Cada jugador tiene su experiencia y su nivel (sube con los cristales que recoge él); el oro es compartido y podéis reanimaros.</li>
         <li>🌐 <b>Online</b>: con la sesión iniciada, uno crea una sala y hasta 3 amigos se unen con su código de 5 letras, o los invitas directamente desde la sala si los tienes en <b>👥 Amigos</b>. Cada uno juega en su dispositivo, con su personaje en el centro y su propio nivel. Cuantos más jugadores, más enemigos.</li>
         <li>🎯 <b>Retos</b>: cada día salen 3 misiones nuevas y cada semana otras 3, y hay 70 <b>logros</b>. Al completarlos, recoge el oro o el cofre en <b>🎯 Retos</b>.</li>
         <li>♾️ <b>Modo Sin Fin</b>: actívalo al elegir personaje y la partida sigue después del Rey del Abismo, cada vez más difícil. La victoria ya cuenta; aguanta todo lo que puedas.</li>
         <li>🏅 <b>Clasificación</b>: con la sesión iniciada, tu mejor marca de cada mapa sale en la tabla de todos o en la de tus amigos. 📖 El <b>Bestiario</b> guarda los enemigos que has derrotado.</li>
+        <li>👤 Arriba, junto al oro, está tu <b>cuenta</b>: inicia sesión para guardar el progreso en la nube y jugar online.</li>
         <li>⚙️ En <b>Ajustes</b> (la rueda de arriba) cambias el volumen, la vibración de pantalla, la calidad gráfica y los números de daño. Los <b>críticos</b> salen en rojo y más grandes.</li>
         <li>⏸ <b>P</b> / <b>Esc</b> / <b>Start</b> para pausar. Teclas <b>1-4</b> (o A/B/X/Y en el mando) para elegir mejoras.</li>
       </ul>
@@ -368,22 +386,22 @@
   </div>
 
   <script src="firebase-config.js?v=202611300002"></script>
-  <script src="cloud.js?v=202612041200"></script>
+  <script src="cloud.js?v=202612041800"></script>
   <script src="net.js?v=202612031200"></script>
-  <script src="data.js?v=202612041200"></script>
-  <script src="audio.js?v=202612041200"></script>
+  <script src="data.js?v=202612041800"></script>
+  <script src="audio.js?v=202612041800"></script>
   <!-- El juego: scripts clásicos que comparten el ámbito global, en este orden (ver js/nucleo.js). -->
-  <script src="js/nucleo.js?v=202612041200"></script>
-  <script src="js/partida.js?v=202612041200"></script>
-  <script src="js/armas.js?v=202612041200"></script>
-  <script src="js/enemigos.js?v=202612041200"></script>
-  <script src="js/dibujo.js?v=202612041200"></script>
-  <script src="js/ultis.js?v=202612041200"></script>
-  <script src="js/menus.js?v=202612041200"></script>
-  <script src="js/online.js?v=202612041200"></script>
-  <script src="js/flujo.js?v=202612041200"></script>
-  <script src="js/progreso.js?v=202612041200"></script>
-  <script src="js/fin.js?v=202612041200"></script>
-  <script src="js/inicio.js?v=202612041200"></script>
+  <script src="js/nucleo.js?v=202612041800"></script>
+  <script src="js/partida.js?v=202612041800"></script>
+  <script src="js/armas.js?v=202612041800"></script>
+  <script src="js/enemigos.js?v=202612041800"></script>
+  <script src="js/dibujo.js?v=202612041800"></script>
+  <script src="js/ultis.js?v=202612041800"></script>
+  <script src="js/menus.js?v=202612041800"></script>
+  <script src="js/online.js?v=202612041800"></script>
+  <script src="js/flujo.js?v=202612041800"></script>
+  <script src="js/progreso.js?v=202612041800"></script>
+  <script src="js/fin.js?v=202612041800"></script>
+  <script src="js/inicio.js?v=202612041800"></script>
 </body>
 </html>

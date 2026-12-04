@@ -187,6 +187,85 @@ function drawDecor(kind, x, y, h) {
       ctx.fillStyle = 'rgba(230,230,240,.35)'; ctx.fillRect(x + 1, y - 16, 12, 8);
       ctx.fillStyle = 'rgba(90,120,220,.45)'; ctx.fillRect(x + 1, y - 16, 5, 4);
       break;
+    // Ciudad de Neón
+    case 'neon': {
+      const on = Math.sin((G ? G.time : menuT) * 9 + x) > -0.85;
+      const col = h % 2 ? '255,79,184' : '58,240,208';
+      ctx.strokeStyle = `rgba(${col},${on ? 0.55 : 0.15})`; ctx.lineWidth = 2.5; ctx.lineJoin = 'round';
+      ctx.beginPath();
+      if (h % 3 === 0) { ctx.moveTo(x - 10, y + 6); ctx.lineTo(x - 4, y - 8); ctx.lineTo(x + 2, y + 2); ctx.lineTo(x + 9, y - 9); }
+      else { ctx.rect(x - 12, y - 7, 24, 13); ctx.moveTo(x - 6, y - 1); ctx.lineTo(x + 6, y - 1); }
+      ctx.stroke();
+      break;
+    }
+    case 'vent':
+      ctx.fillStyle = 'rgba(30,28,60,.8)'; ctx.fillRect(x - 11, y - 7, 22, 14);
+      ctx.strokeStyle = 'rgba(120,110,190,.35)'; ctx.lineWidth = 1; ctx.beginPath();
+      for (let i = -8; i <= 8; i += 4) { ctx.moveTo(x + i, y - 6); ctx.lineTo(x + i, y + 6); }
+      ctx.stroke(); break;
+    case 'puddle':
+      ctx.fillStyle = 'rgba(120,90,220,.12)'; ctx.beginPath(); ctx.ellipse(x, y, 18, 7, 0, 0, TAU); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,79,184,.25)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x - 9, y - 1); ctx.lineTo(x + 6, y - 1); ctx.stroke();
+      break;
+    // Pantano Maldito
+    case 'reed':
+      ctx.strokeStyle = 'rgba(90,130,60,.55)'; ctx.lineWidth = 2; ctx.beginPath();
+      ctx.moveTo(x - 4, y + 6); ctx.quadraticCurveTo(x - 6, y - 4, x - 3, y - 14); ctx.moveTo(x + 2, y + 6); ctx.quadraticCurveTo(x + 4, y - 2, x + 6, y - 11); ctx.stroke();
+      ctx.fillStyle = 'rgba(120,80,40,.7)'; ctx.beginPath(); ctx.ellipse(x - 3, y - 14, 2, 4.5, 0.1, 0, TAU); ctx.fill();
+      break;
+    case 'lily':
+      ctx.fillStyle = 'rgba(60,120,60,.45)'; ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, 9, 0.4, TAU - 0.1); ctx.closePath(); ctx.fill();
+      if (h % 3 === 0) { ctx.fillStyle = 'rgba(255,180,220,.55)'; ctx.beginPath(); ctx.arc(x + 2, y - 2, 2.6, 0, TAU); ctx.fill(); }
+      break;
+    case 'bog': {
+      ctx.fillStyle = 'rgba(40,60,30,.45)'; ctx.beginPath(); ctx.ellipse(x, y, 16, 8, 0, 0, TAU); ctx.fill();
+      const k = ((G ? G.time : menuT) * 0.7 + (h % 100) / 100) % 1;
+      ctx.strokeStyle = `rgba(160,210,110,${0.5 * (1 - k)})`; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(x + 3, y - 1, 1.5 + k * 4, 0, TAU); ctx.stroke();
+      break;
+    }
+    // Llanura de la Tormenta
+    case 'scorch':
+      ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(x, y, 15, 9, 0.3, 0, TAU); ctx.fill();
+      ctx.strokeStyle = 'rgba(120,160,255,.25)'; ctx.lineWidth = 1; ctx.beginPath();
+      ctx.moveTo(x, y); ctx.lineTo(x - 10, y - 5); ctx.moveTo(x, y); ctx.lineTo(x + 9, y - 6); ctx.moveTo(x, y); ctx.lineTo(x + 3, y + 8); ctx.stroke();
+      break;
+    case 'rod': {
+      ctx.fillStyle = 'rgba(150,160,190,.45)'; ctx.fillRect(x - 1, y - 18, 2, 22);
+      ctx.fillStyle = 'rgba(60,60,80,.6)'; ctx.beginPath(); ctx.ellipse(x, y + 4, 6, 2.5, 0, 0, TAU); ctx.fill();
+      const zap = Math.sin((G ? G.time : menuT) * 13 + h) > 0.9;
+      if (zap) { ctx.strokeStyle = 'rgba(200,230,255,.85)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x, y - 18); ctx.lineTo(x - 4, y - 24); ctx.lineTo(x + 2, y - 27); ctx.lineTo(x - 2, y - 33); ctx.stroke(); }
+      break;
+    }
+    case 'shard':
+      ctx.fillStyle = 'rgba(120,150,255,.25)'; ctx.beginPath();
+      ctx.moveTo(x - 6, y + 5); ctx.lineTo(x - 2, y - 10); ctx.lineTo(x + 3, y + 5); ctx.moveTo(x + 2, y + 5); ctx.lineTo(x + 7, y - 5); ctx.lineTo(x + 9, y + 5); ctx.fill();
+      break;
+    // Vacío Estelar
+    case 'rift': {
+      const p = 0.6 + Math.sin((G ? G.time : menuT) * 2.5 + x * 0.1) * 0.3;
+      ctx.fillStyle = `rgba(160,80,255,${0.22 * p})`; ctx.beginPath(); ctx.ellipse(x, y, 6, 15, 0.5, 0, TAU); ctx.fill();
+      ctx.fillStyle = 'rgba(5,0,15,.85)'; ctx.beginPath(); ctx.ellipse(x, y, 2.2, 10, 0.5, 0, TAU); ctx.fill();
+      break;
+    }
+    case 'obelisk':
+      ctx.fillStyle = 'rgba(40,30,80,.75)'; ctx.beginPath(); ctx.moveTo(x - 5, y + 6); ctx.lineTo(x - 3, y - 14); ctx.lineTo(x, y - 18); ctx.lineTo(x + 3, y - 14); ctx.lineTo(x + 5, y + 6); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = 'rgba(200,140,255,.5)'; ctx.fillRect(x - 0.8, y - 10, 1.6, 8);
+      break;
+    case 'starshard':
+      ctx.fillStyle = 'rgba(230,220,255,.4)'; ctx.beginPath();
+      ctx.moveTo(x, y - 6); ctx.lineTo(x + 1.6, y - 1.6); ctx.lineTo(x + 6, y); ctx.lineTo(x + 1.6, y + 1.6); ctx.lineTo(x, y + 6); ctx.lineTo(x - 1.6, y + 1.6); ctx.lineTo(x - 6, y); ctx.lineTo(x - 1.6, y - 1.6); ctx.fill();
+      break;
+    // Trono del Caos
+    case 'chain':
+      ctx.strokeStyle = 'rgba(140,120,110,.4)'; ctx.lineWidth = 2;
+      for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.ellipse(x - 12 + i * 7, y + (i % 2) * 2, 4, 2.5, i % 2 ? 0.5 : -0.5, 0, TAU); ctx.stroke(); }
+      break;
+    case 'pillar':
+      ctx.fillStyle = 'rgba(50,20,24,.8)'; ctx.fillRect(x - 6, y - 14, 12, 20);
+      ctx.fillStyle = 'rgba(70,30,34,.8)'; ctx.fillRect(x - 8, y - 16, 16, 4); ctx.fillRect(x - 8, y + 4, 16, 4);
+      ctx.strokeStyle = 'rgba(255,60,40,.35)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x - 2, y - 12); ctx.lineTo(x + 2, y - 4); ctx.lineTo(x - 1, y + 3); ctx.stroke();
+      break;
     case 'snow':
       ctx.fillStyle = 'rgba(220, 240, 255, .14)'; ctx.beginPath();
       ctx.arc(x, y, 2, 0, TAU); ctx.arc(x + 9, y + 3, 1.5, 0, TAU); ctx.arc(x + 3, y + 9, 2.5, 0, TAU); ctx.fill(); break;
@@ -1881,6 +1960,34 @@ function drawAmbient(map) {
         const k = (t * 0.08 + ph) % 1, x = bx + (k - 0.5) * A * 2, y = by + Math.sin(t * 2 + ph * 5) * 12, f = Math.sin(t * 14 + ph * 20) * 3;
         ctx.globalAlpha = 0.35; ctx.strokeStyle = '#05030a'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.moveTo(x - 8, y - f); ctx.quadraticCurveTo(x - 4, y - 3, x, y); ctx.quadraticCurveTo(x + 4, y - 3, x + 8, y - f); ctx.stroke();
+      } else if (kind === 'rain') {
+        const k = (t * 1.6 + ph) % 1, x = bx - k * 30, y = by - A / 2 + k * A;
+        ctx.globalAlpha = 0.35; ctx.strokeStyle = '#a8b8ff'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 4, y + 14); ctx.stroke();
+        if (h % 2) { const k2 = (k + 0.5) % 1; ctx.beginPath(); ctx.moveTo(x + 60 - k2 * 10, by - A / 2 + k2 * A); ctx.lineTo(x + 56 - k2 * 10, by - A / 2 + k2 * A + 14); ctx.stroke(); }
+      } else if (kind === 'fireflies') {
+        const x = bx + Math.sin(t * 0.7 + ph * 9) * 26, y = by + Math.cos(t * 0.9 + ph * 7) * 18;
+        ctx.globalAlpha = 0.25 + 0.6 * Math.max(0, Math.sin(t * 2.2 + ph * 20));
+        ctx.fillStyle = 'rgba(220,255,120,.25)'; ctx.beginPath(); ctx.arc(x, y, 6, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#eaff9a'; ctx.beginPath(); ctx.arc(x, y, 1.8, 0, TAU); ctx.fill();
+      } else if (kind === 'lightning') {
+        // De vez en cuando un relámpago cae a lo lejos.
+        const k = (t * 0.22 + ph) % 1;
+        if (h % 4 || k > 0.06) continue;
+        ctx.globalAlpha = 1 - k / 0.06; ctx.strokeStyle = '#d8e8ff'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(bx, by - 120);
+        for (let i = 1; i <= 5; i++) ctx.lineTo(bx + ((hash(h, i) % 30) - 15), by - 120 + i * 24);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(150,180,255,.25)'; ctx.beginPath(); ctx.ellipse(bx, by, 26, 10, 0, 0, TAU); ctx.fill();
+      } else if (kind === 'motes') {
+        const k = (t * 0.12 + ph) % 1, x = bx + Math.cos(ph * 30 + t * 0.3) * 30 * k, y = by + Math.sin(ph * 30 + t * 0.3) * 30 * k;
+        ctx.globalAlpha = 0.7 * Math.sin(k * Math.PI);
+        ctx.fillStyle = h % 2 ? '#c86aff' : '#7ae0ff'; ctx.fillRect(x, y, 2.2, 2.2);
+        ctx.fillStyle = '#e8ecff'; ctx.globalAlpha *= 0.6; ctx.fillRect(bx + 40, by + 30, 1.4, 1.4);
+      } else if (kind === 'ash') {
+        const k = (t * 0.18 + ph) % 1, y = by - A / 2 + k * A, x = bx + Math.sin(t * 1.3 + ph * 8) * 14;
+        ctx.globalAlpha = 0.6 * Math.sin(k * Math.PI);
+        ctx.fillStyle = h % 3 ? '#5a4a48' : '#ff5a2a'; ctx.fillRect(x, y, 2.4, 2.4);
       } else if (kind === 'stars') {
         ctx.globalAlpha = 0.3 + 0.5 * Math.abs(Math.sin(t * 1.5 + ph * 10));
         ctx.fillStyle = '#e8ecff'; ctx.fillRect(bx, by, 1.6, 1.6);
@@ -1980,7 +2087,7 @@ function portalHill(map, base, amp, col, speed, seed, deco) {
   for (let x = 0; x <= W + 20; x += 20) ctx.lineTo(x, y(x));
   ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
   if (!deco) return;
-  const step = 46, kind = { desierto: 'cactus', cripta: 'tomb', bloques: 'block', castillo: 'tower', abismo: 'coral', volcan: 'spire', luna: 'dome' }[map.id] || 'pine';
+  const step = 46, kind = { desierto: 'cactus', cripta: 'tomb', bloques: 'block', castillo: 'tower', abismo: 'coral', volcan: 'spire', luna: 'dome', neon: 'tower2', pantano: 'willow', tormenta: 'spire', vacio: 'float', caos: 'tower' }[map.id] || 'pine';
   for (let i = Math.floor(off / step) - 1; i < (off + W) / step + 1; i++) {
     const h = hash(i, seed * 100 | 0);
     if (h % 3 === 0) continue;
@@ -2001,6 +2108,16 @@ function portalHill(map, base, amp, col, speed, seed, deco) {
       ctx.rect(x - s * 0.45, gy - s * 0.42, s * 0.9, s * 0.12);
     } else if (kind === 'spire') {
       ctx.moveTo(x - s * 0.5, gy); ctx.lineTo(x - s * 0.1, gy - s * 1.4); ctx.lineTo(x + s * 0.15, gy - s * 0.9); ctx.lineTo(x + s * 0.3, gy - s * 1.2); ctx.lineTo(x + s * 0.55, gy);
+    } else if (kind === 'tower2') {
+      // Rascacielos con antena.
+      ctx.rect(x - s * 0.3, gy - s * 1.9, s * 0.6, s * 1.9); ctx.rect(x + s * 0.3, gy - s * 1.1, s * 0.4, s * 1.1); ctx.rect(x - s * 0.03, gy - s * 2.4, s * 0.06, s * 0.5);
+    } else if (kind === 'willow') {
+      ctx.rect(x - s * 0.08, gy - s * 0.9, s * 0.16, s * 0.9); ctx.moveTo(x + s * 0.6, gy - s * 1.05); ctx.ellipse(x, gy - s * 1.05, s * 0.6, s * 0.4, 0, 0, TAU);
+      ctx.rect(x - s * 0.55, gy - s * 1.05, s * 0.06, s * 0.7); ctx.rect(x + s * 0.48, gy - s * 1.05, s * 0.06, s * 0.6);
+    } else if (kind === 'float') {
+      // Islas de roca flotando.
+      const fy = gy - s * (1 + Math.sin(menuT + i) * 0.15);
+      ctx.moveTo(x - s * 0.6, fy); ctx.lineTo(x + s * 0.6, fy); ctx.lineTo(x + s * 0.15, fy + s * 0.6); ctx.lineTo(x - s * 0.1, fy + s * 0.45); ctx.closePath();
     } else if (kind === 'dome') {
       ctx.moveTo(x - s * 0.6, gy); ctx.arc(x, gy, s * 0.6, Math.PI, 0); ctx.rect(x - s * 0.04, gy - s * 1.1, s * 0.08, s * 0.5);
     } else {
