@@ -206,6 +206,8 @@ Además del tiempo, el nivel, las bajas y el oro, la pantalla final muestra **el
 
 ### Mapas
 
+Al pulsar **Jugar** aparece el **mapa de islas**: un carrusel con una isla flotante por mapa (Capítulo 1, 2, 3…), cada una con sus adornos y enemigos. Desliza (o usa las flechas, el ratón o ← →) para cambiar de isla; la del centro muestra su dificultad, su oro y tu mejor tiempo. Las islas bloqueadas salen grises con un candado y dicen qué hay que hacer para abrirlas. Pulsa **⚔️ Jugar** (o toca la isla central) y después eliges personaje y modo; arriba se ve el mapa elegido con un botón para cambiarlo.
+
 | Mapa | Dificultad | Oro | Cómo se desbloquea |
 |---|---|---|---|
 | 🌲 Bosque Sombrío | Normal | ×1 | Disponible desde el principio |

@@ -1211,3 +1211,119 @@ h2::before, h2::after { content: "✦"; font-family: Nunito, sans-serif; font-si
 .rkname small { font-size: 12px; color: var(--text-2); }
 .rkres { flex: none; font-weight: 900; font-size: 15px; color: var(--text); font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-motion: reduce) { .qclaim, .qcard.pop, .qfly { animation: none !important; } }
+
+/* ---------- Mapa de islas: carrusel de capítulos ---------- */
+.worlds {
+  --wacc: #3a2f8f; --wbg: #0b0d17;
+  flex-direction: column; justify-content: space-between; gap: clamp(4px, 1.4vh, 12px);
+  overflow: hidden; color: #fff;
+  background: linear-gradient(180deg, #0d0b22 0%, color-mix(in srgb, var(--wacc) 55%, #0d0b22) 55%, color-mix(in srgb, var(--wacc) 30%, var(--wbg)) 100%);
+  transition: background .4s;
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+.wsky {
+  position: absolute; inset: 0; pointer-events: none; opacity: .8;
+  background:
+    radial-gradient(1.5px 1.5px at 12% 18%, #fff, transparent), radial-gradient(1px 1px at 28% 8%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 46% 22%, #fff, transparent), radial-gradient(1px 1px at 63% 12%, #fff, transparent),
+    radial-gradient(2px 2px at 82% 26%, #fff, transparent), radial-gradient(1px 1px at 92% 6%, #fff, transparent),
+    radial-gradient(1px 1px at 6% 40%, #fff, transparent), radial-gradient(1.5px 1.5px at 74% 44%, #fff, transparent),
+    radial-gradient(circle at 85% 12%, rgba(246, 233, 196, .5) 0 22px, rgba(246, 233, 196, .12) 23px 50px, transparent 51px),
+    radial-gradient(ellipse 80% 40% at 50% 105%, rgba(255, 255, 255, .12), transparent 70%);
+}
+.worlds > * { position: relative; }
+.wtop { display: flex; justify-content: space-between; align-items: center; width: 100%; max-width: 860px; }
+.wtop .gold { color: #ffd86b; padding: 6px 14px; border-radius: 999px; background: rgba(0, 0, 0, .3); }
+.wround {
+  margin: 0; padding: 0; width: 44px; height: 44px; border-radius: 50%; font-size: 26px; line-height: 1; font-weight: 800;
+  color: #fff; background: rgba(255, 255, 255, .14); border: 1px solid rgba(255, 255, 255, .25); box-shadow: 0 3px 0 rgba(0, 0, 0, .3);
+}
+.wround:hover { background: rgba(255, 255, 255, .24); border-color: rgba(255, 255, 255, .4); }
+.wround:disabled { opacity: .25; }
+.wtitle { text-align: center; }
+.wtitle small {
+  display: inline-block; padding: 3px 14px; border-radius: 999px; font-weight: 900; font-size: 13px; letter-spacing: 2px; text-transform: uppercase;
+  color: #2b2300; background: linear-gradient(180deg, #ffe38a, #f0b53a); box-shadow: 0 3px 0 #a8741a;
+}
+.wtitle h2 { margin: 8px 0 0; color: #fff; text-shadow: 0 3px 0 rgba(0, 0, 0, .35), 0 0 24px color-mix(in srgb, var(--wacc) 80%, #fff); font-size: clamp(28px, 7vw, 42px); }
+.wstage { display: flex; align-items: center; width: 100%; flex: 1; min-height: 0; }
+.warrow { flex: none; z-index: 2; }
+.wtrack {
+  flex: 1; min-width: 0; height: 100%; display: flex; align-items: center;
+  overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scroll-behavior: smooth;
+  touch-action: pan-x; overscroll-behavior-x: contain; scrollbar-width: none;
+  padding: 0 calc(50% - var(--ws) / 2);
+  --ws: min(72vw, 340px, 62vh);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+}
+.wtrack::-webkit-scrollbar { display: none; }
+.wtrack.dragging { scroll-snap-type: none; scroll-behavior: auto; cursor: grabbing; }
+.wslide {
+  flex: none; width: var(--ws); position: relative; scroll-snap-align: center; cursor: pointer;
+  transform-origin: 50% 60%; will-change: transform, opacity;
+}
+.wslide canvas { display: block; width: 100%; height: auto; aspect-ratio: 300 / 270; animation: isleBob 4s ease-in-out infinite; pointer-events: none; }
+@keyframes isleBob { 50% { transform: translateY(-10px); } }
+.wslide.locked canvas { filter: grayscale(.85) brightness(.5); }
+.wnum {
+  position: absolute; left: 50%; bottom: 6%; transform: translateX(-50%);
+  min-width: 40px; height: 40px; padding: 0 10px; border-radius: 20px; display: flex; align-items: center; justify-content: center;
+  font-weight: 900; font-size: 20px; color: #fff; background: radial-gradient(circle at 40% 35%, var(--night-2), var(--night) 75%);
+  box-shadow: 0 0 0 3px #fff, 0 4px 10px rgba(0, 0, 0, .4);
+}
+.wslide.cur .wnum { background: linear-gradient(180deg, #ffe38a, #f0b53a); color: #2b2300; box-shadow: 0 0 0 3px #fff, 0 0 18px rgba(255, 210, 90, .8); }
+.wslide.locked .wnum { background: #555; color: #bbb; }
+.wlock { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); font-size: clamp(40px, 12vw, 64px); filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .6)); pointer-events: none; }
+.wcrown { position: absolute; left: 50%; top: 2%; transform: translateX(-50%); font-size: 28px; filter: drop-shadow(0 2px 6px rgba(255, 200, 60, .7)); pointer-events: none; }
+.wdots { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-width: 90vw; }
+.wdot { margin: 0; padding: 0; min-height: 0; width: 10px; height: 10px; border-radius: 50%; border: none; background: rgba(255, 255, 255, .35); box-shadow: none; transition: width .2s, background .2s; }
+.wdot.locked { background: rgba(255, 255, 255, .15); }
+.wdot.on { width: 26px; border-radius: 5px; background: #ffd86b; }
+.wdot:hover { background: rgba(255, 255, 255, .6); }
+.winfo {
+  width: 100%; max-width: 440px; padding: 10px 14px; border-radius: 16px; text-align: center;
+  background: rgba(10, 8, 30, .45); border: 1px solid rgba(255, 255, 255, .15);
+}
+.wdesc { margin: 0 0 6px; font-size: 14px; color: rgba(255, 255, 255, .85); }
+.winfo .mdiff { background: rgba(255, 255, 255, .15); }
+.winfo .mdiff i:not([class]) { background: rgba(255, 255, 255, .25); }
+.wbest { margin-top: 6px; font-size: 14px; font-weight: 700; color: #ffe9a8; }
+.wbest.lockreq { color: #ffb3c1; }
+button.wplay { margin: 0 0 4px; min-width: 220px; font-size: 22px; background: linear-gradient(180deg, #ffd45a, #f0a21f); color: #3a2400; box-shadow: 0 5px 0 #a8661a, 0 0 24px rgba(255, 190, 60, .45); }
+button.wplay:hover { background: linear-gradient(180deg, #ffdc72, #f3ad33); }
+button.wplay:active { box-shadow: 0 2px 0 #a8661a; }
+button.wplay.locked { background: #6b6680; color: #ddd; box-shadow: 0 5px 0 #45415a; }
+@media (max-width: 520px) { .warrow { display: none; } .wtrack { --ws: min(74vw, 56vh); } }
+@media (max-height: 520px) {
+  .wtitle h2 { font-size: 24px; margin-top: 4px; }
+  .winfo { padding: 6px 10px; } .wdesc { display: none; }
+  button.wplay { font-size: 18px; padding: 8px 30px; min-height: 0; }
+  .wtrack { --ws: 36vh; }
+  .wtop { position: absolute; top: max(10px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right)); width: auto; max-width: none; }
+  .wtitle small { font-size: 11px; padding: 2px 10px; }
+  .wnum { min-width: 30px; height: 30px; font-size: 15px; }
+}
+
+/* Mapa elegido, en la pantalla de personajes */
+.mapchip {
+  --wacc: #3a2f8f;
+  display: flex; align-items: center; gap: 10px; width: 100%; margin: 4px 0 12px; padding: 6px 12px 6px 6px; text-align: left;
+  color: #fff; border: none;
+  background: linear-gradient(110deg, #16122b, color-mix(in srgb, var(--wacc) 70%, #16122b));
+  box-shadow: 0 4px 0 #0d0a1d;
+}
+.mapchip:hover { background: linear-gradient(110deg, #1d1838, color-mix(in srgb, var(--wacc) 80%, #1d1838)); }
+.mcIsle { flex: none; width: 76px; }
+.mcIsle canvas { display: block; width: 100%; height: auto; }
+.mcTxt { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.mcTxt small { font-size: 11px; font-weight: 900; letter-spacing: 1.5px; text-transform: uppercase; color: #ffd86b; }
+.mcTxt b { font-size: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mcChg { flex: none; font-size: 13px; font-weight: 800; padding: 6px 10px; border-radius: 999px; background: rgba(255, 255, 255, .16); }
+#mapNote { margin: -6px 0 10px; }
+/* Capítulos de pesadilla en el carrusel */
+.worlds.nightmare .wtitle small { color: #fff; background: linear-gradient(180deg, #e0405e, #8a1f3a); box-shadow: 0 3px 0 #4a0f1f; }
+.worlds.nightmare .winfo { background: rgba(40, 6, 16, .55); border-color: rgba(255, 110, 130, .3); }
+.wslide.nightmare .wnum { box-shadow: 0 0 0 3px #ff8a9a, 0 4px 10px rgba(0, 0, 0, .4); }
+.winfo .mchip.dm { color: #ffb3a6; background: rgba(230, 90, 60, .25); }
+.winfo .mchip.rt { color: #d6c8ff; background: rgba(120, 90, 220, .3); }
