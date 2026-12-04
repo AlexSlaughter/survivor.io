@@ -4,7 +4,7 @@
  * HTML5 Canvas + JavaScript puro, sin dependencias.
  */
 (() => {
-  const { WEAPONS, MAIN_WEAPONS, PASSIVES, ETYPES, SPAWNS, BOSSES, CHARS, MAPS, SHOP, RARITY, EQUIP_SLOTS, ITEMS, STAT_LABELS, ITEM_MAX, CHESTS, HARDCORE, RUN_CHESTS } = window.HN_DATA;
+  const { WEAPONS, MAIN_WEAPONS, PASSIVES, ETYPES, SPAWNS, BOSSES, CHARS, MAPS, SHOP, RARITY, EQUIP_SLOTS, ITEMS, STAT_LABELS, ITEM_MAX, CHESTS, HARDCORE, RUN_CHESTS, ACHIEVEMENTS, MISSIONS, BESTIARY } = window.HN_DATA;
   // Las armas principales se tratan como armas (suben de nivel en partida), pero no salen como armas nuevas ni evolucionan.
   for (const k in MAIN_WEAPONS) WEAPONS[k] = Object.assign({ main: true }, MAIN_WEAPONS[k]);
   const itemById = id => ITEMS.find(it => it.id === id);
@@ -18,10 +18,11 @@
   let ZOOM = 1;          // escala del mundo
   let VW = 0, VH = 0;    // tamaño visible del mundo
   let JR = 50;           // radio del joystick
+  let DPR_MAX = 2;       // resolución máxima según la calidad gráfica elegida
   const SAFE = { t: 0, r: 0, b: 0, l: 0 };
 
   function resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, DPR_MAX);
     W = window.innerWidth; H = window.innerHeight;
     canvas.width = Math.floor(W * dpr); canvas.height = Math.floor(H * dpr);
     canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
@@ -79,7 +80,65 @@
     return { gold, names };
   }
 
-  const defaultSave = () => ({ gold: 0, up: {}, chars: ['marc'], char: 'marc', map: 'bosque', best: {}, wins: {}, sfx: true, music: true, t: 0, mode: 'solo', char2: 'marc', items: {}, equip: {}, comp1: true, hard: false, chests: {}, hwins: {} });
+  // ---------- Progreso: estadísticas de por vida, bestiario, logros y misiones ----------
+  // Contadores que se suman partida a partida y récords (se guarda el mejor).
+  // `cw_<personaje>`: victorias con ese personaje; `chests`: cofres abiertos en la ruleta.
+  const ST_KEYS = ['runs', 'wins', 'kills', 'boss', 'evos', 'gold', 'time', 'lvl', 'noHit', 'evoRun', 'endBest', 'coopWins', 'mis', 'chests',
+    ...CHARS.map(c => 'cw_' + c.id)];
+  function sanitizeCounts(o, keys) {
+    const out = {};
+    for (const k of keys) { const v = Math.floor(+(o && o[k]) || 0); if (v > 0) out[k] = Math.min(1e12, v); }
+    return out;
+  }
+  function maxCounts(a, b, keys) {
+    const out = {};
+    for (const k of keys) { const v = Math.max((a || {})[k] || 0, (b || {})[k] || 0); if (v) out[k] = v; }
+    return out;
+  }
+  function sanitizeAch(o) {
+    const out = {};
+    for (const a of ACHIEVEMENTS) if (o && o[a.id]) out[a.id] = 1;
+    return out;
+  }
+  // Una tanda de misiones ({ k: fecha, l: [3 misiones] }). La meta y la recompensa salen siempre
+  // de MISSIONS (data.js), nunca del guardado, para que no se puedan inventar.
+  function sanitizeMis(x, kind) {
+    if (!x || typeof x !== 'object' || typeof x.k !== 'string' || !Array.isArray(x.l)) return null;
+    const l = x.l.slice(0, 3).map(m => {
+      const T = m && MISSIONS[kind].find(t => t.t === m.t), i = T ? T.ns.indexOf(+m.n) : -1;
+      if (i < 0) return null;
+      const o = { t: T.t, n: T.ns[i], r: T.rw[i], p: Math.max(0, Math.min(T.ns[i], Math.floor(+m.p) || 0)), c: m.c === true };
+      if (T.t === 'map') { if (!MAPS.some(mp => mp.id === m.m)) return null; o.m = m.m; }
+      return o;
+    });
+    return l.length && !l.includes(null) ? { k: x.k.slice(0, 12), l } : null;
+  }
+  // Misma tanda en los dos guardados: se suma lo mejor de cada uno. Si no, se queda la más nueva.
+  function mergeMis(a, b) {
+    if (!a || !b) return a || b || null;
+    if (a.k !== b.k) return a.k > b.k ? a : b;
+    const sig = x => x.l.map(m => m.t + m.n + (m.m || '')).join();
+    if (sig(a) !== sig(b)) {
+      const score = x => x.l.reduce((s, m) => s + m.p / m.n + (m.c ? 1 : 0), 0);
+      return score(b) > score(a) ? b : a;
+    }
+    return { k: a.k, l: a.l.map((m, i) => Object.assign({}, m, { p: Math.max(m.p, b.l[i].p), c: m.c || b.l[i].c })) };
+  }
+
+  // Ajustes de este dispositivo: volúmenes (0 a 1), vibración de pantalla, calidad gráfica y números de daño.
+  const QUALITY = ['alta', 'media', 'baja'];
+  const defaultCfg = () => ({ sfxV: 1, musV: 1, shake: true, q: 'alta', dmg: true });
+  function sanitizeCfg(c) {
+    const d = defaultCfg();
+    if (!c || typeof c !== 'object') return d;
+    const vol = v => (Number.isFinite(+v) ? Math.max(0, Math.min(1, +v)) : 1);
+    d.sfxV = vol(c.sfxV); d.musV = vol(c.musV);
+    d.shake = c.shake !== false; d.dmg = c.dmg !== false;
+    if (QUALITY.includes(c.q)) d.q = c.q;
+    return d;
+  }
+  const defaultSave = () => ({ gold: 0, up: {}, chars: ['marc'], char: 'marc', map: 'bosque', best: {}, wins: {}, sfx: true, music: true, t: 0, mode: 'solo', char2: 'marc', items: {}, equip: {}, comp1: true, hard: false, endless: false, chests: {}, hwins: {}, cfg: defaultCfg(),
+    st: {}, bk: {}, ach: {}, mis: { day: null, week: null } });
   function loadSave() {
     let s = null;
     try { s = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch (e) { /* sin almacenamiento */ }
@@ -117,12 +176,20 @@
       if (hw > 0) d.hwins[m.id] = hw;
     }
     d.hard = o.hard === true;
+    d.endless = o.endless === true;
     d.chests = sanitizeChests(o.chests);
+    d.st = sanitizeCounts(o.st, ST_KEYS);
+    // Guardados de antes de las estadísticas: las victorias ya conseguidas también cuentan.
+    if (!o.st) { const w = Object.values(d.wins).reduce((x, y) => x + y, 0); if (w) d.st.wins = w; }
+    d.bk = sanitizeCounts(o.bk, BESTIARY.map(b => b.id));
+    d.ach = sanitizeAch(o.ach);
+    d.mis = { day: sanitizeMis(o.mis && o.mis.day, 'day'), week: sanitizeMis(o.mis && o.mis.week, 'week') };
     if (d.chars.includes(o.char)) d.char = o.char;
     if (d.chars.includes(o.char2)) d.char2 = o.char2;
     d.mode = ['solo', 'local', 'online'].includes(o.mode) ? o.mode : (o.coop === true ? 'local' : 'solo');
     if (MAPS.some(m => m.id === o.map)) d.map = o.map;
     d.sfx = o.sfx !== false; d.music = o.music !== false;
+    d.cfg = sanitizeCfg(o.cfg);
     d.t = Number.isFinite(+o.t) ? +o.t : 0;
     Object.assign(d, sanitizeGear(o.items, o.equip));
     // Guardados de antes del cambio de personajes y armas: se compensa una sola vez.
@@ -185,7 +252,13 @@
     }
     // Los cofres sin abrir, como el oro, se toman del guardado más reciente.
     m.chests = sanitizeChests(newer.chests);
+    // Estadísticas y bestiario: se queda el mayor valor de cada uno. Logros recogidos: los de los dos.
+    m.st = maxCounts(a.st, b.st, ST_KEYS);
+    m.bk = maxCounts(a.bk, b.bk, BESTIARY.map(x => x.id));
+    m.ach = Object.assign({}, a.ach, b.ach);
+    m.mis = { day: mergeMis(a.mis && a.mis.day, b.mis && b.mis.day), week: mergeMis(a.mis && a.mis.week, b.mis && b.mis.week) };
     m.hard = !!newer.hard;
+    m.endless = !!newer.endless;
     m.t = Math.max(a.t || 0, b.t || 0);
     m.items = {};
     for (const it of ITEMS) { const l = Math.max(a.items[it.id] || 0, b.items[it.id] || 0); if (l) m.items[it.id] = l; }
@@ -251,7 +324,11 @@
   const mapUnlocked = m => !m.unlock || (S.best[m.unlock.map] || 0) >= m.unlock.time;
   const mapById = id => MAPS.find(m => m.id === id) || MAPS[0];
   const charById = id => CHARS.find(c => c.id === id) || CHARS[0];
-  Sound.setSfx(S.sfx); Sound.setMusic(S.music);
+  Sound.setSfx(S.sfx); Sound.setMusic(S.music); Sound.setVolumes(S.cfg.sfxV, S.cfg.musV);
+  // Calidad gráfica: menos resolución, partículas y efectos de ambiente en equipos lentos.
+  const qual = () => S.cfg.q;
+  const PART_CAP = { alta: 400, media: 250, baja: 120 };
+  DPR_MAX = { alta: 2, media: 1.5, baja: 1 }[qual()]; resize();
 
   // ---------- Estado ----------
   const WMAX = 5, SLOTS = 4;
@@ -345,6 +422,9 @@
       enemies: [], bullets: [], ebullets: [], gems: [], pickups: [], particles: [], texts: [], effects: [],
       ults: [], slowmo: 0, cutin: null,
       hard: online ? !!online.hard : !!S.hard, dmgMul: 1,
+      // Modo Sin Fin: tras el Rey del Abismo la partida sigue y cada vez es más difícil.
+      endless: online ? !!online.endless : !!S.endless, kingDown: false, nextEndBoss: 0, endBosses: 0,
+      killsBy: {}, 
     };
     if (G.hard) {
       // Hardcore: más vida, más daño, más enemigos, jefes más duros y sin Renacer.
@@ -527,14 +607,20 @@
       if (t - (sfxLast[name] || 0) >= gap) { sfxLast[name] = t; netOut(['s', name, gap]); }
     }
   }
-  function addText(x, y, txt, color) {
-    if (G.texts.length < 90) G.texts.push({ x, y, txt, color, life: 0.7 });
+  const DMG_COL = '#ffffff', BIG_COL = '#ffcf4d', CRIT_COL = '#ff4d6d';
+  const DMG_COLS = new Set([DMG_COL, BIG_COL, CRIT_COL]);
+  // `netOnly`: solo se envía a los invitados (el anfitrión tiene los números de daño desactivados).
+  function addText(x, y, txt, color, netOnly) {
+    const big = color === CRIT_COL;
+    if (!netOnly && G.texts.length < 90) G.texts.push({ x, y, txt, color, big, life: big ? 0.9 : 0.7 });
     // Como mucho 30 números de daño por instantánea para no saturar la conexión.
     if (G.online === 'host' && (G.netTexts = (G.netTexts || 0) + 1) <= 30) netOut(['t', Math.round(x), Math.round(y), txt, color]);
   }
   function burst(x, y, color, n, speed = 120) {
     netOut(['b', Math.round(x), Math.round(y), color, n, speed]);
-    for (let i = 0; i < n && G.particles.length < 400; i++) {
+    const cap = PART_CAP[qual()] || 400;
+    if (qual() !== 'alta') n = Math.ceil(n * (qual() === 'baja' ? 0.35 : 0.6));
+    for (let i = 0; i < n && G.particles.length < cap; i++) {
       const a = rand(0, TAU), s = rand(speed * 0.3, speed);
       G.particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: rand(0.3, 0.6), max: 0.6, color, size: rand(2, 4) });
     }
@@ -564,12 +650,26 @@
   }
 
   // ---------- Combate ----------
-  function hurt(e, dmg, kx = 0, ky = 0, kb = 0, quiet = false) {
+  // Quién hace el daño que se está aplicando ({ p, id }: jugador y arma, 'ult' o 'espinas').
+  // Sirve para las estadísticas de daño por arma del final de la partida.
+  let DSRC = null;
+  function creditDmg(e, dmg) {
+    if (!DSRC || !DSRC.p) return;
+    const by = DSRC.p.dmgBy || (DSRC.p.dmgBy = {});
+    by[DSRC.id] = (by[DSRC.id] || 0) + Math.min(dmg, Math.max(0, e.hp));
+  }
+  // Números de daño: blanco normal, amarillo los golpes fuertes y rojo grande los críticos.
+  function hurt(e, dmg, kx = 0, ky = 0, kb = 0, quiet = false, crit = false) {
     if (e.dead) return;
+    creditDmg(e, dmg);
     e.hp -= dmg; e.flash = 0.08;
     if (kb && !e.boss && !e.dashT) { const f = e.heavy ? 0.2 : e.elite ? 0.3 : 1; e.kx += kx * kb * f; e.ky += ky * kb * f; }
     if (!quiet) {
-      addText(e.x + rand(-6, 6), e.y - e.r, Math.round(dmg), dmg >= 60 ? '#ffcf4d' : '#ffffff');
+      // En online los números van a los invitados aunque el anfitrión los tenga desactivados.
+      if (S.cfg.dmg || G.online === 'host') {
+        const txt = crit ? Math.round(dmg) + '!' : Math.round(dmg);
+        addText(e.x + rand(-6, 6), e.y - e.r, txt, crit ? CRIT_COL : dmg >= 60 ? BIG_COL : DMG_COL, !S.cfg.dmg);
+      }
       sfx('hit', 0.05);
     }
     if (e.hp <= 0) kill(e);
@@ -579,6 +679,8 @@
     e.dead = true;
     if (!e.boss) dieFx(e);
     G.kills++;
+    const bk = e.boss ? 'boss' + (e.variant ?? 3) : e.type;
+    G.killsBy[bk] = (G.killsBy[bk] || 0) + 1;
     sfx('kill', 0.04);
     burst(e.x, e.y, e.color, e.boss ? 50 : e.elite ? 20 : 6, e.boss ? 260 : 120);
     dropGem(e.x, e.y, e.xp);
@@ -600,8 +702,13 @@
       // Si quedaba otro jefe vivo, su barra sigue en pantalla.
       if (G.boss === e) G.boss = G.enemies.find(o => o.boss && !o.dead) || null;
       G.shake = 14; G.bossKills++;
-      if (e.final) endGame(true);
-      else {
+      if (e.final && !G.endless) endGame(true);
+      else if (e.final && !G.kingDown) {
+        // Sin Fin: la victoria ya está asegurada, pero la horda sigue.
+        G.kingDown = true;
+        toast('👑 ¡Rey del Abismo derrotado! Victoria asegurada… pero la horda no se detiene ♾️');
+        sfx('win');
+      } else {
         toast(`¡Has derrotado a ${e.name}!`);
       }
     }
@@ -650,11 +757,14 @@
     }
     // Cota de Espinas: devuelve daño a lo que te rodea.
     if (st.thorns) {
+      const prevSrc = DSRC;
+      DSRC = { p, id: 'espinas' };
       query(p.x, p.y, 110, e => {
         const kx = e.x - p.x, ky = e.y - p.y, l = Math.hypot(kx, ky) || 1;
         // Escala con el nivel del jugador para no quedarse corta cuando los enemigos ganan vida.
         hurt(e, st.thorns * st.dmg * (1 + 0.08 * p.level), kx / l, ky / l, 260);
       });
+      DSRC = prevSrc;
       G.effects.push({ type: 'ring', x: p.x, y: p.y, R: 110, color: '#7bc96f', life: 0.4, max: 0.4 });
       netOut(['r', Math.round(p.x), Math.round(p.y), 110, '#7bc96f']);
     }
@@ -662,6 +772,8 @@
     d *= G.dmgMul || 1;
     const dmg = Math.max(1, d * 0.3, d - p.stats.armor);
     p.hp -= dmg; p.inv = 0.5;
+    // Para el logro «Intocable»: cuánto se ha aguantado sin recibir ningún golpe.
+    if (p.firstHit == null) p.firstHit = G.time;
     G.shake = Math.max(G.shake, 6);
     addText(p.x, p.y - 26, '-' + Math.round(dmg), '#ff5c6c');
     burst(p.x, p.y, '#ff5c6c', 8);
@@ -829,7 +941,8 @@
           da = Math.atan2(Math.sin(da), Math.cos(da));
           if (Math.abs(da) > arc / 2) return;
           const kx = e.x - p.x, ky = e.y - p.y, l = Math.hypot(kx, ky) || 1;
-          hurt(e, Math.random() < 0.2 ? dmg * 2 : dmg, kx / l, ky / l, 180);  // 20% crítico
+          const crit = Math.random() < 0.2;  // 20% crítico
+          hurt(e, crit ? dmg * 2 : dmg, kx / l, ky / l, 180, false, crit);
         });
         G.effects.push({ type: 'slash', x: p.x, y: p.y, a, R, arc, life: 0.18, max: 0.18, color: '#7fe8ff' });
         netOut(['k', Math.round(p.x), Math.round(p.y), r1(a), Math.round(R), arc, '#7fe8ff']);
@@ -941,7 +1054,7 @@
           if (p.down) return;
           query(p.x, p.y, R, e => {
             const kx = e.x - p.x, ky = e.y - p.y, l = Math.hypot(kx, ky) || 1;
-            hurt(e, dmg, kx / l, ky / l, crit ? 320 : 180);
+            hurt(e, dmg, kx / l, ky / l, crit ? 320 : 180, false, crit);
           });
           G.effects.push({ type: 'ring', x: p.x, y: p.y, R, life: 0.35, max: 0.35, color: col });
           netOut(['r', Math.round(p.x), Math.round(p.y), Math.round(R), col]);
@@ -1511,6 +1624,7 @@
     const ev = p.weapons.find(w => canEvolve(p, w));
     if (ev) {
       ev.evolved = true;
+      p.evos = (p.evos || 0) + 1;
       G.shake = 8;
       burst(p.x, p.y, '#ffd75e', 40, 260);
       sfx('evolve');
@@ -1565,8 +1679,8 @@
     const [x, y] = m.pos || spawnPos();
     // Vida: x1,25 al empezar, x5,4 a los 5 min y x12,5 a los 10 min. Daño: +10% por minuto.
     const mins = G.time / 60;
-    const hs = 1.25 * (1 + mins * 0.4 + mins * mins * 0.05) * map.hp * G.diffHp;
-    const ds = 1 + mins * 0.1;
+    const hs = 1.25 * (1 + mins * 0.4 + mins * mins * 0.05) * map.hp * G.diffHp * endlessMul();
+    const ds = (1 + mins * 0.1) * endlessMul();
     const e = {
       x, y, type, r: t.r * (m.size || 1), hp: t.hp * hs * (m.hp || 1), speed: t.speed * map.speed * (m.speed || 1),
       dmg: t.dmg * ds * (m.dmg || 1), xp: t.xp * (m.xp || 1), color: map.colors[type] || t.color,
@@ -1585,6 +1699,9 @@
   }
 
   const BOSS_REF_LVL = [16, 33, 54, 71];
+  // Sin Fin: a partir del minuto 10, +15% de vida y daño enemigos por cada minuto que pasa.
+  const endlessMul = () => (G.endless && G.time > 600 ? 1 + (G.time - 600) / 60 * 0.15 : 1);
+  const ENDLESS_BOSS_EVERY = 120;
   function spawnBoss(b) {
     // Aparece a cierta distancia del grupo, por un lado al azar.
     const al = alive(), grp = al.length ? al : G.players.filter(p => !p.gone);
@@ -1595,7 +1712,7 @@
     // habitual a esa altura de la partida (x0,9 si vais flojos, x1,5 normal, hasta x2,25 si vais sobrados).
     const lv = al.length ? al.reduce((s, p) => s + p.level, 0) / al.length : 1;
     const refLv = BOSS_REF_LVL[BOSSES.indexOf(b)] || 30;
-    const hp = b.hp * G.map.hp * G.diffBoss * 1.5 * Math.max(0.6, Math.min(1.5, lv / refLv));
+    const hp = b.hp * G.map.hp * G.diffBoss * 1.5 * Math.max(0.6, Math.min(1.5, lv / refLv)) * endlessMul();
     const e = {
       x, y, type: 'boss', r: b.r, hp, maxHp: hp, speed: b.speed * G.map.speed, dmg: b.dmg, xp: 60, color: b.color,
       flash: 0, kx: 0, ky: 0, slow: 0, frz: 0, boss: true, final: b.final, name: b.name, shots: b.shots,
@@ -1612,6 +1729,15 @@
   function spawner(dt) {
     const t = G.time;
     if (G.bossIdx < BOSSES.length && t >= BOSSES[G.bossIdx].at) spawnBoss(BOSSES[G.bossIdx++]);
+    // Sin Fin: después del Rey, un jefe cada 2 minutos (cada cuarto es otro Rey del Abismo).
+    if (G.endless && G.bossIdx >= BOSSES.length) {
+      if (!G.nextEndBoss) G.nextEndBoss = BOSSES[BOSSES.length - 1].at + ENDLESS_BOSS_EVERY;
+      if (t >= G.nextEndBoss) {
+        G.nextEndBoss += ENDLESS_BOSS_EVERY;
+        G.endBosses++;
+        spawnBoss(G.endBosses % 4 === 0 ? BOSSES[BOSSES.length - 1] : pick(BOSSES.slice(0, -1)));
+      }
+    }
 
     const rate = Math.min(1.2 + t / 22, 30) * (G.boss ? 0.5 : 1) * G.diffRate;
     G.spawnAcc += rate * dt;
@@ -1887,6 +2013,7 @@
 
   function updateBullets(dt) {
     for (const b of G.bullets) {
+      DSRC = b.src || null;
       b.life -= dt;
       if (b.life <= 0) { if (b.kind === 'cohete') explode(b); b.dead = true; continue; }
       if (b.kind === 'meteoro') {
@@ -2031,13 +2158,14 @@
 
   // Acciones retrasadas con el reloj de la partida (no con setTimeout): en pausa se detienen
   // y no pueden caer en otra partida.
-  function later(delay, fn) { (G.later || (G.later = [])).push({ t: G.time + delay, fn }); }
+  function later(delay, fn) { (G.later || (G.later = [])).push({ t: G.time + delay, fn, src: DSRC }); }
   function runLater() {
     if (!G.later || !G.later.length) return;
     const due = G.later.filter(x => x.t <= G.time);
     if (!due.length) return;
     G.later = G.later.filter(x => x.t > G.time);
-    for (const x of due) x.fn();
+    for (const x of due) { DSRC = x.src; x.fn(); }
+    DSRC = null;
   }
 
   function update(dt) {
@@ -2053,7 +2181,15 @@
     updateEnemies(dt);
     buildGrid();
     for (const p of G.players) {
-      if (!p.down) for (const w of p.weapons) W_UPDATE[w.id](w, dt, p, p.stats);
+      if (p.down) continue;
+      for (const w of p.weapons) {
+        const src = { p, id: w.id }, nb = G.bullets.length;
+        DSRC = src;
+        W_UPDATE[w.id](w, dt, p, p.stats);
+        // Las balas que acaba de disparar esta arma se apuntan a ella.
+        for (let i = nb; i < G.bullets.length; i++) G.bullets[i].src = src;
+      }
+      DSRC = null;
     }
     updateBullets(dt);
     updateUlts(dt);
@@ -3769,9 +3905,11 @@
       ctx.beginPath(); ctx.arc(q.x, q.y, s * 0.6, 0, TAU); ctx.fill();
     }
     ctx.globalAlpha = 1;
-    ctx.font = `900 14px ${FONT_U}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.lineWidth = 3.5; ctx.strokeStyle = INK; ctx.lineJoin = 'round';
+    let big = null;
     for (const t of G.texts) {
+      if (t.big !== big) { big = t.big; ctx.font = `900 ${big ? 19 : 14}px ${FONT_U}`; }
       ctx.globalAlpha = Math.min(1, t.life * 2);
       ctx.strokeText(t.txt, t.x, t.y);
       ctx.fillStyle = t.color; ctx.fillText(t.txt, t.x, t.y);
@@ -4324,10 +4462,12 @@
       if (u.t >= u.dur) { u.dead = true; continue; }
       const p = G.players[u.idx];
       if (p && !p.down) { u.px = p.x; u.py = p.y; }
+      DSRC = p ? { p, id: 'ult' } : null;
       if (u.t >= 0) ULT_TICK[u.kind](u, p, dt);
       // Aura del que lanza la ulti: chispas que suben.
       if (p && !p.down && Math.random() < dt * 30) upart({ x: p.x + rand(-14, 14), y: p.y + rand(-4, 10), vx: rand(-15, 15), vy: rand(-140, -70), g: 0, life: rand(0.4, 0.7), size: rand(2, 4), shape: 'spark', color: u.col, rot: 0, vr: 0 });
     }
+    DSRC = null;
     G.ults = G.ults.filter(u => !u.dead);
   }
 
@@ -5094,7 +5234,8 @@
     if (!G) { renderMenuBg(dt); return; }
     ctx.fillStyle = G.map.bg;
     ctx.fillRect(0, 0, W, H);
-    const sx = G.shake > 0 ? rand(-G.shake, G.shake) : 0, sy = G.shake > 0 ? rand(-G.shake, G.shake) : 0;
+    const shk = S.cfg.shake ? G.shake : 0;
+    const sx = shk > 0 ? rand(-shk, shk) : 0, sy = shk > 0 ? rand(-shk, shk) : 0;
     const vs = screenViews();
     for (const v of vs) {
       // Zoom de cine durante las ultis.
@@ -5120,7 +5261,7 @@
       drawEffects();
       drawUlts();
       drawFx();
-      drawAmbient(G.map);
+      if (qual() !== 'baja') drawAmbient(G.map);
       ctx.restore();
       drawMoonlight(v);
       drawMates(v);
@@ -5139,7 +5280,7 @@
   }
 
   // ---------- Menús ----------
-  const overlays = ['menu', 'help', 'account', 'friends', 'select', 'shop', 'equip', 'roulette', 'lobby', 'levelup', 'pause', 'end'];
+  const overlays = ['menu', 'help', 'account', 'friends', 'select', 'shop', 'equip', 'roulette', 'lobby', 'levelup', 'pause', 'end', 'settings', 'quests', 'rank', 'bestiary'];
   // Amigos: solicitudes e invitaciones que llegan en directo (ver «Amigos» más abajo).
   const social = { uid: null, reqs: [], invites: [], friends: null, loading: false, unsub: [], timer: 0, dismissed: {}, seenReqs: null, confirm: null };
   function showOnly(id) { for (const o of overlays) $(o).classList.toggle('hidden', o !== id); updateInviteCard(); }
@@ -5147,20 +5288,66 @@
   function refreshGold() { document.querySelectorAll('.goldAmt').forEach(el => { el.textContent = S.gold; }); }
 
   function syncToggles() {
-    document.querySelectorAll('.tgl').forEach(b => {
+    document.querySelectorAll('.tgl[data-t]').forEach(b => {
       const on = b.dataset.t === 'sfx' ? S.sfx : S.music;
       b.textContent = b.dataset.t === 'sfx' ? (on ? '🔊' : '🔇') : '🎵';
       b.classList.toggle('off', !on);
       b.title = (b.dataset.t === 'sfx' ? 'Efectos: ' : 'Música: ') + (on ? 'sí' : 'no');
     });
   }
-  document.querySelectorAll('.tgl').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.tgl[data-t]').forEach(b => b.addEventListener('click', () => {
     // En pausa el audio está suspendido: no reactivarlo al cambiar los ajustes.
     if (state !== 'paused') Sound.init();
     if (b.dataset.t === 'sfx') { S.sfx = !S.sfx; Sound.setSfx(S.sfx); }
     else { S.music = !S.music; Sound.setMusic(S.music); }
     save(); syncToggles(); Sound.play('click');
   }));
+
+  // ---------- Ajustes ----------
+  let cfgReturn = 'menu';
+  const Q_INFO = {
+    alta: 'Máxima nitidez y todos los efectos.',
+    media: 'Menos resolución y partículas: va más fluido en móviles.',
+    baja: 'Lo mínimo: sin efectos de ambiente. Para equipos lentos.',
+  };
+  function renderSettings() {
+    const c = S.cfg;
+    $('cfgSfx').value = Math.round(c.sfxV * 100); $('cfgSfxV').textContent = Math.round(c.sfxV * 100) + '%';
+    $('cfgMus').value = Math.round(c.musV * 100); $('cfgMusV').textContent = Math.round(c.musV * 100) + '%';
+    for (const [id, on] of [['cfgShake', c.shake], ['cfgDmg', c.dmg]]) {
+      $(id).classList.toggle('on', on); $(id).setAttribute('aria-pressed', on);
+    }
+    document.querySelectorAll('#cfgQ button').forEach(b => b.classList.toggle('on', b.dataset.q === c.q));
+    $('cfgQInfo').textContent = Q_INFO[c.q];
+  }
+  function openSettings() { cfgReturn = state === 'paused' ? 'pause' : 'menu'; renderSettings(); showOnly('settings'); }
+  // Los ajustes son de este dispositivo: se guardan en el navegador y no se suben a la nube.
+  let cfgSaveT = 0;
+  function cfgChanged() { renderSettings(); clearTimeout(cfgSaveT); cfgSaveT = setTimeout(saveLocal, 300); }
+  function setVolume(key, el) {
+    S.cfg[key] = Math.max(0, Math.min(1, el.value / 100));
+    Sound.setVolumes(S.cfg.sfxV, S.cfg.musV);
+    cfgChanged();
+  }
+  $('cfgSfx').addEventListener('input', e => setVolume('sfxV', e.target));
+  $('cfgSfx').addEventListener('change', () => { if (state !== 'paused') { Sound.init(); Sound.play('coin'); } });
+  $('cfgMus').addEventListener('input', e => setVolume('musV', e.target));
+  document.querySelectorAll('.cfgBtn').forEach(b => b.addEventListener('click', () => { Sound.play('click'); openSettings(); }));
+  for (const [id, key] of [['cfgShake', 'shake'], ['cfgDmg', 'dmg']]) {
+    $(id).addEventListener('click', () => { Sound.play('click'); S.cfg[key] = !S.cfg[key]; cfgChanged(); });
+  }
+  document.querySelectorAll('#cfgQ button').forEach(b => b.addEventListener('click', () => {
+    Sound.play('click');
+    S.cfg.q = b.dataset.q;
+    DPR_MAX = { alta: 2, media: 1.5, baja: 1 }[S.cfg.q];
+    resetGfx();
+    if (G) G.particles.length = Math.min(G.particles.length, PART_CAP[S.cfg.q]);
+    cfgChanged();
+  }));
+  $('cfgBack').addEventListener('click', () => {
+    Sound.play('click');
+    if (cfgReturn === 'pause') { renderBuild(); showOnly('pause'); } else openMenu();
+  });
 
   function portrait(ch) {
     const c = document.createElement('canvas');
@@ -5274,6 +5461,15 @@
       ? `Enemigos +${Math.round((HARDCORE.hp - 1) * 100)}% vida y +${Math.round((HARDCORE.dmg - 1) * 100)}% daño, más numerosos, jefes más duros y <b>sin Renacer</b>.`
       : 'Actívalo para un reto mucho más difícil.') +
       ` Recompensa: <b>oro ×${HARDCORE.gold}</b>, ${Math.round(RUN_CHESTS.hard.bossChance * 100)}% de 🎁 Cofre de Plata por jefe y <b>👑 Cofre Legendario</b> al ganar.` +
+      (mode === 'online' ? ' En online lo decide quien crea la sala.' : '');
+    const eb = $('endlessBtn');
+    eb.classList.toggle('on', !!S.endless);
+    eb.setAttribute('aria-pressed', !!S.endless);
+    eb.innerHTML = `<span class="hk">♾️</span><span class="ht"><b>Modo Sin Fin</b><small>${S.endless ? 'ACTIVADO' : 'desactivado'}</small></span><span class="sw" aria-hidden="true"><i></i></span>`;
+    $('endlessInfo').innerHTML = (S.endless
+      ? 'Al derrotar al <b>Rey del Abismo</b> la partida sigue: un jefe cada 2 minutos y enemigos +15% más duros por minuto. La victoria ya cuenta; aguanta todo lo que puedas.'
+      : 'Actívalo para seguir jugando después del Rey del Abismo.') +
+      ((S.st || {}).endBest ? ` Tu récord: <b>${fmtTime(S.st.endBest)}</b>.` : '') +
       (mode === 'online' ? ' En online lo decide quien crea la sala.' : '');
     renderEqNote();
     renderCharGrid('chars', 'char');
@@ -5513,6 +5709,8 @@
   }
   // Añade el objeto: nuevo (y se equipa si el hueco estaba libre), sube de nivel o, si ya está al máximo, da oro.
   function grantItem(it) {
+    S.st = S.st || {};
+    S.st.chests = (S.st.chests || 0) + 1;
     const had = S.items[it.id] || 0;
     if (had >= ITEM_MAX) {
       const gold = Math.round(RARITY[it.rarity].price * 0.25);
@@ -5688,7 +5886,7 @@
     el.classList.remove('hidden');
   }
 
-  function openMenu() { refreshGold(); syncToggles(); updateBest(); renderAccount(); showOnly('menu'); pullCloud(false); }
+  function openMenu() { refreshGold(); syncToggles(); updateBest(); renderAccount(); updateQuestsBadge(); showOnly('menu'); pullCloud(false); }
 
   // ---------- Pantalla de cuenta ----------
   const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -5874,7 +6072,7 @@
     lastOnline = 'guest';
     const n = m.chars.length;
     G = {
-      online: 'guest', localIdx: m.you || 1, coop: true, map: mapById(m.map), names: m.names, hard: !!m.hard,
+      online: 'guest', localIdx: m.you || 1, coop: true, map: mapById(m.map), names: m.names, hard: !!m.hard, endless: !!m.endless,
       time: 0, kills: 0, gold: 0, shake: 0, boss: null, cx: 0, cy: 0,
       players: m.chars.map((c, i) => viewPlayer(charById(c), i, (i - (n - 1) / 2) * 60)),
       ults: [], cutin: null,
@@ -5960,7 +6158,7 @@
   function applyEvent(ev) {
     switch (ev[0]) {
       case 's': Sound.play(ev[1], ev[2]); break;
-      case 't': addText(ev[1], ev[2], ev[3], ev[4]); break;
+      case 't': if (S.cfg.dmg || !DMG_COLS.has(ev[4])) addText(ev[1], ev[2], ev[3], ev[4]); break;
       case 'b': burst(ev[1], ev[2], ev[3], ev[4], ev[5]); break;
       case 'm': toast(ev[1]); break;
       case 'C': chestNotice(ev[5], ev[1], ev[2], ev[3], ev[4], true); break;
@@ -6036,11 +6234,21 @@
     const map = mapById(m.map);
     // Los datos vienen del anfitrión: solo números válidos (un valor raro no debe estropear el guardado).
     const num = (v, max) => { v = +v; return Number.isFinite(v) ? Math.max(0, Math.min(max, v)) : 0; };
-    const time = num(m.time, 3600), base = Math.floor(num(m.base, 100000));
+    const time = num(m.time, 36000), base = Math.floor(num(m.base, 1000000));
     const level = Math.floor(num(m.levels && m.levels[G.localIdx], 999)) || 1;
-    const r = recordRun(!!m.win, time, map, base, 1 + 0.1 * upLvl('codicia') + (gearStats(myGear()).st.gold || 0), Math.floor(num(m.bossKills, BOSSES.length)), !!m.hard);
-    r.hard = !!m.hard;
+    const bossKills = Math.floor(num(m.bossKills, 99)), at = (k, max) => Math.floor(num(Array.isArray(m[k]) ? m[k][G.localIdx] : 0, max));
+    const killsBy = {};
+    for (const b of BESTIARY) { const n = Math.floor(num(m.killsBy && m.killsBy[b.id], 1e7)); if (n) killsBy[b.id] = n; }
+    const run = {
+      win: !!m.win, time, map: map.id, hard: !!m.hard, endless: !!m.endless, coop: true,
+      kills: Math.floor(num(m.kills, 1e7)), bossKills, killsBy, level, evos: at('evos', 20), noHit: at('noHit', 36000),
+      char: S.char,
+    };
+    const r = recordRun(!!m.win, time, map, base, 1 + 0.1 * upLvl('codicia') + (gearStats(myGear()).st.gold || 0), bossKills, !!m.hard, run);
+    r.hard = !!m.hard; r.endless = !!m.endless;
     Object.assign(r, { t: time, level, kills: Math.floor(num(m.kills, 1e7)) });
+    const me = G.players[G.localIdx];
+    r.dmg = dmgHtml(Array.isArray(m.dmg) ? m.dmg[G.localIdx] : null, me && me.ch);
     $('retryBtn').classList.add('hidden');
     showEnd(m.win, m.win ? '¡Victoria!' : 'Habéis caído', '🌐 Online: ' + listNames(G.names) + '<br>', r,
       '<br><span id="endWait" class="sub">Esperando a que el anfitrión decida si jugáis otra vez…</span>');
@@ -6211,6 +6419,7 @@
       gears: [myGear(), ...rs.map(r => r.gear)],
       names: [myName(), ...rs.map(r => r.name)],
       hard: !!S.hard,
+      endless: !!S.endless,
       views: Object.fromEntries(slots.map(k => [k, { vw: lobby.remotes[k].vw, vh: lobby.remotes[k].vh }])),
     };
     Sound.init();
@@ -6218,7 +6427,7 @@
     G.slotOf = [null, ...slots];
     G.idxOf = Object.fromEntries(slots.map((k, i) => [k, i + 1]));
     lastOnline = 'host';
-    slots.forEach((k, i) => Net.sendTo(k, { t: 'start', map: online.map, chars: online.chars, names: online.names, you: i + 1, hard: online.hard }));
+    slots.forEach((k, i) => Net.sendTo(k, { t: 'start', map: online.map, chars: online.chars, names: online.names, you: i + 1, hard: online.hard, endless: online.endless }));
     beginPlay();
     toast(`🌐 Jugando con ${listNames(rs.map(r => r.name))}` + (isTouch ? ' · arrastra el dedo para moverte' : ''), true);
   }
@@ -6543,11 +6752,14 @@
     el.classList.remove('hidden', 'tick'); void el.offsetWidth; el.classList.add('tick');
     Sound.play('click');
   }
+  // En Sin Fin, con el Rey ya derrotado, «Abandonar» termina la partida como victoria.
+  const endlessBank = () => G && G.endless && G.kingDown && G.online !== 'guest';
   function enterPause() {
     state = 'paused';
     cdT = 0; showCountdown(0);
     releaseJoys();
     renderBuild(); syncToggles();
+    $('quitBtn').textContent = endlessBank() ? '🏳️ Terminar (victoria)' : 'Abandonar';
     showOnly('pause');
     Sound.suspend();
   }
@@ -6622,6 +6834,289 @@
     $('build').innerHTML = h;
   }
 
+  // ---------- Misiones diarias y semanales ----------
+  const pad2 = n => String(n).padStart(2, '0');
+  const dateKey = d => d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  const dayKey = () => dateKey(new Date());
+  // La semana empieza el lunes: su clave es la fecha de ese lunes.
+  function weekStart() { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d; }
+  const weekKey = () => dateKey(weekStart());
+  function strHash(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619); return h >>> 0; }
+  // Las misiones salen de la fecha: el mismo día tocan las mismas (salvo el mapa, que es uno desbloqueado).
+  function genMissions(kind, key) {
+    const rnd = seeded(strHash(kind + key)), pool = MISSIONS[kind].slice(), l = [];
+    const maps = MAPS.filter(mapUnlocked);
+    while (l.length < 3 && pool.length) {
+      const T = pool.splice(Math.floor(rnd() * pool.length), 1)[0], i = Math.floor(rnd() * T.ns.length);
+      const m = { t: T.t, n: T.ns[i], r: T.rw[i], p: 0, c: false };
+      if (T.t === 'map') m.m = maps[Math.floor(rnd() * maps.length)].id;
+      l.push(m);
+    }
+    return { k: key, l };
+  }
+  // Renueva las misiones si ha cambiado el día o la semana. Devuelve true si ha cambiado algo.
+  function ensureMissions() {
+    S.mis = S.mis || {};
+    let ch = false;
+    for (const [kind, key] of [['day', dayKey()], ['week', weekKey()]]) {
+      if (!S.mis[kind] || S.mis[kind].k < key) { S.mis[kind] = genMissions(kind, key); ch = true; }
+    }
+    return ch;
+  }
+  const MIS_ICON = { kills: '⚔️', boss: '👹', runs: '🔁', surv: '⏱️', level: '⭐', evo: '✨', gold: '🪙', wins: '👑', hard: '💀' };
+  const plural = (n, one, many) => `${n.toLocaleString('es-ES')} ${n === 1 ? one : many}`;
+  function missionText(m) {
+    switch (m.t) {
+      case 'kills': return `Derrota ${plural(m.n, 'enemigo', 'enemigos')}`;
+      case 'boss': return `Derrota ${plural(m.n, 'jefe', 'jefes')}`;
+      case 'runs': return `Juega ${plural(m.n, 'partida', 'partidas')}`;
+      case 'surv': return `Aguanta ${plural(m.n, 'minuto', 'minutos')} en una partida`;
+      case 'map': { const mp = mapById(m.m); return `Aguanta 2 minutos en ${mp.emoji} ${mp.name}`; }
+      case 'level': return `Llega al nivel ${m.n} en una partida`;
+      case 'evo': return `Evoluciona ${plural(m.n, 'arma', 'armas')}`;
+      case 'gold': return `Gana ${plural(m.n, 'moneda de oro', 'monedas de oro')}`;
+      case 'wins': return `Gana ${plural(m.n, 'partida', 'partidas')}`;
+      case 'hard': return `Aguanta ${plural(m.n, 'minuto', 'minutos')} en 💀 Hardcore`;
+    }
+    return '';
+  }
+  const missionIcon = m => (m.t === 'map' ? mapById(m.m).emoji : MIS_ICON[m.t] || '🎯');
+  const rwLabel = rw => (rw.g ? `🪙 ${rw.g}` : (() => { const c = CHESTS.find(x => x.id === rw.c); return c ? `${c.icon} ${c.name}` : ''; })());
+  function grantReward(rw) {
+    if (rw.g) S.gold += rw.g;
+    if (rw.c) { S.chests = S.chests || {}; S.chests[rw.c] = Math.min(99, (S.chests[rw.c] || 0) + 1); }
+  }
+
+  // ---------- Logros ----------
+  const goalOf = a => (a.goal === 'maps' ? MAPS.length : a.goal === 'chars' ? CHARS.length : a.goal === 'bestiary' ? BESTIARY.length
+    : a.goal === 'shop' ? SHOP.length : a.goal);
+  function statValue(stat) {
+    // `win:<mapa>`: victorias en ese mapa; `bk:<enemigo>`: bajas de ese enemigo (bestiario).
+    if (stat.startsWith('win:')) return S.wins[stat.slice(4)] || 0;
+    if (stat.startsWith('bk:')) return (S.bk || {})[stat.slice(3)] || 0;
+    switch (stat) {
+      case 'items': return ITEMS.filter(it => S.items[it.id]).length;
+      case 'itemMax': return ITEMS.some(it => (S.items[it.id] || 0) >= ITEM_MAX) ? 1 : 0;
+      case 'fullSet': return EQUIP_SLOTS.filter(sl => S.equip[sl.id]).length;
+      case 'shopMax': return SHOP.filter(it => upLvl(it.id) >= it.max).length;
+      case 'hwins': return Object.values(S.hwins || {}).reduce((a, b) => a + b, 0);
+      case 'mapsWon': return MAPS.filter(m => (S.wins[m.id] || 0) > 0).length;
+      case 'chars': return S.chars.length;
+      case 'legend': return ITEMS.filter(it => it.rarity === 'legendario' && S.items[it.id]).length;
+      case 'bestiary': return BESTIARY.filter(b => (S.bk[b.id] || 0) > 0).length;
+      default: return (S.st || {})[stat] || 0;
+    }
+  }
+  const achDone = a => statValue(a.stat) >= goalOf(a);
+  // Recompensas listas para recoger (logros conseguidos y misiones completadas sin recoger).
+  function claimable() {
+    ensureMissions();
+    const mis = ['day', 'week'].flatMap(k => S.mis[k].l.filter(m => m.p >= m.n && !m.c));
+    return ACHIEVEMENTS.filter(a => achDone(a) && !S.ach[a.id]).length + mis.length;
+  }
+  function updateQuestsBadge() {
+    const n = claimable(), b = $('questsBadge');
+    b.textContent = n; b.classList.toggle('hidden', !n);
+  }
+
+  // Suma una partida a las estadísticas, al bestiario y a las misiones.
+  // Devuelve las misiones y los logros que se han completado con ella (para la pantalla final).
+  function applyRun(run, earned) {
+    ensureMissions();
+    const achBefore = new Set(ACHIEVEMENTS.filter(achDone).map(a => a.id));
+    const st = S.st = S.st || {};
+    const add = (k, v) => { if (v > 0) st[k] = (st[k] || 0) + Math.floor(v); };
+    const best = (k, v) => { if (v > (st[k] || 0)) st[k] = Math.floor(v); };
+    add('runs', 1); add('kills', run.kills); add('boss', run.bossKills); add('evos', run.evos);
+    add('gold', earned); add('time', run.time);
+    if (run.win) { add('wins', 1); if (run.coop) add('coopWins', 1); if (CHARS.some(c => c.id === run.char)) add('cw_' + run.char, 1); }
+    best('lvl', run.level); best('noHit', run.noHit); best('evoRun', run.evos);
+    if (run.endless) best('endBest', run.time);
+    const bk = S.bk = S.bk || {};
+    for (const b of BESTIARY) { const n = Math.floor(+(run.killsBy || {})[b.id] || 0); if (n > 0) bk[b.id] = Math.min(1e12, (bk[b.id] || 0) + n); }
+    const mins = Math.floor(run.time / 60), done = [];
+    for (const kind of ['day', 'week']) {
+      for (const m of S.mis[kind].l) {
+        if (m.p >= m.n) continue;
+        switch (m.t) {
+          case 'kills': m.p += run.kills; break;
+          case 'boss': m.p += run.bossKills; break;
+          case 'runs': m.p += 1; break;
+          case 'surv': m.p = Math.max(m.p, mins); break;
+          case 'map': if (run.map === m.m && run.time >= 120) m.p = 1; break;
+          case 'level': m.p = Math.max(m.p, run.level); break;
+          case 'evo': m.p += run.evos; break;
+          case 'gold': m.p += earned; break;
+          case 'wins': if (run.win) m.p += 1; break;
+          case 'hard': if (run.hard) m.p = Math.max(m.p, mins); break;
+        }
+        m.p = Math.min(m.n, Math.floor(m.p));
+        if (m.p >= m.n) done.push(m);
+      }
+    }
+    return { missions: done, achs: ACHIEVEMENTS.filter(a => !achBefore.has(a.id) && achDone(a)) };
+  }
+
+  // ---------- Pantalla de Retos ----------
+  let qTab = 'day';
+  const fmtGoal = (a, v) => (a.time ? fmtTime(Math.min(v, goalOf(a))) + ' / ' + fmtTime(goalOf(a)) : Math.min(v, goalOf(a)).toLocaleString('es-ES') + ' / ' + goalOf(a).toLocaleString('es-ES'));
+  function untilText(ms) {
+    const m = Math.max(1, Math.ceil(ms / 60000)), d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60);
+    return d ? `${d} d ${h} h` : h ? `${h} h ${m % 60} min` : `${m} min`;
+  }
+  function questCard(o) {
+    const pct = Math.max(0, Math.min(100, o.p / o.n * 100));
+    const btn = o.claimed ? '<span class="qdone">✔ Recogido</span>'
+      : o.ready ? `<button class="primary qclaim" data-q="${o.key}">Recoger</button>`
+      : `<span class="qrw">${o.rw}</span>`;
+    return `<div class="qcard${o.ready ? ' ready' : ''}${o.claimed ? ' claimed' : ''}"><span class="qic">${o.icon}</span>` +
+      `<div class="qmid"><b>${esc(o.title)}</b>${o.desc ? `<small>${esc(o.desc)}</small>` : ''}` +
+      `<div class="qbar"><i style="width:${pct.toFixed(1)}%"></i></div><small class="qnum">${o.num}${o.claimed || o.ready ? ' · ' + o.rw : ''}</small></div>${btn}</div>`;
+  }
+  function renderQuests() {
+    if (ensureMissions()) save();
+    refreshGold();
+    document.querySelectorAll('#qTabs button').forEach(b => b.classList.toggle('on', b.dataset.t === qTab));
+    let h = '';
+    if (qTab === 'ach') {
+      const got = ACHIEVEMENTS.filter(a => S.ach[a.id]).length;
+      $('qInfo').textContent = `${got} de ${ACHIEVEMENTS.length} logros recogidos.`;
+      // Primero los que se pueden recoger, luego los pendientes y al final los ya recogidos.
+      const order = a => (S.ach[a.id] ? 2 : achDone(a) ? 0 : 1);
+      for (const a of ACHIEVEMENTS.slice().sort((x, y) => order(x) - order(y))) {
+        const v = statValue(a.stat), n = goalOf(a);
+        h += questCard({ key: 'a:' + a.id, icon: a.icon, title: a.name, desc: a.desc, p: v, n, num: fmtGoal(a, v), rw: rwLabel(a.rw), ready: v >= n && !S.ach[a.id], claimed: !!S.ach[a.id] });
+      }
+    } else {
+      const set = S.mis[qTab];
+      const next = qTab === 'day' ? (() => { const d = new Date(); d.setHours(24, 0, 0, 0); return d; })() : (() => { const d = weekStart(); d.setDate(d.getDate() + 7); return d; })();
+      $('qInfo').textContent = `${qTab === 'day' ? 'Misiones de hoy' : 'Misiones de esta semana'}. Se renuevan en ${untilText(next - Date.now())}.`;
+      set.l.forEach((m, i) => {
+        h += questCard({ key: qTab + ':' + i, icon: missionIcon(m), title: missionText(m), p: m.p, n: m.n, num: `${m.p.toLocaleString('es-ES')} / ${m.n.toLocaleString('es-ES')}`, rw: rwLabel(m.r), ready: m.p >= m.n && !m.c, claimed: m.c });
+      });
+    }
+    $('qList').innerHTML = h;
+    // Puntito en cada pestaña con recompensas por recoger.
+    document.querySelectorAll('#qTabs button').forEach(b => {
+      const t = b.dataset.t;
+      const n = t === 'ach' ? ACHIEVEMENTS.filter(a => achDone(a) && !S.ach[a.id]).length : S.mis[t].l.filter(m => m.p >= m.n && !m.c).length;
+      b.classList.toggle('dot', n > 0);
+    });
+    updateQuestsBadge();
+  }
+  function claimQuest(key, btn) {
+    const [kind, id] = key.split(':');
+    let rw = null;
+    if (kind === 'a') {
+      const a = ACHIEVEMENTS.find(x => x.id === id);
+      if (!a || S.ach[id] || !achDone(a)) return;
+      S.ach[id] = 1; rw = a.rw;
+    } else {
+      const m = S.mis[kind] && S.mis[kind].l[+id];
+      if (!m || m.c || m.p < m.n) return;
+      m.c = true; rw = m.r;
+      S.st.mis = (S.st.mis || 0) + 1;
+    }
+    grantReward(rw);
+    save();
+    Sound.play(rw.c ? 'chest' : 'coin');
+    const card = btn.closest('.qcard'), r = btn.getBoundingClientRect();
+    if (card) card.classList.add('pop');
+    flyReward(rw, r.left + r.width / 2, r.top);
+    setTimeout(renderQuests, 380);
+  }
+  // Etiqueta que sube y se desvanece al recoger una recompensa.
+  function flyReward(rw, x, y) {
+    const f = document.createElement('div');
+    f.className = 'qfly'; f.textContent = '+' + rwLabel(rw);
+    f.style.left = x + 'px'; f.style.top = y + 'px';
+    document.body.appendChild(f);
+    setTimeout(() => f.remove(), 1200);
+  }
+  function openQuests(tab) {
+    if (tab) qTab = tab;
+    else if (!['day', 'week', 'ach'].includes(qTab)) qTab = 'day';
+    renderQuests(); showOnly('quests');
+  }
+
+  // ---------- Bestiario ----------
+  function renderBestiary() {
+    const bk = S.bk || {}, found = BESTIARY.filter(b => bk[b.id] > 0).length;
+    $('bsInfo').textContent = `${found} de ${BESTIARY.length} descubiertos. Derrota a un enemigo para ver su ficha.`;
+    $('bsList').innerHTML = BESTIARY.map(b => {
+      const n = bk[b.id] || 0, img = `sprites/${b.id}.png`;
+      if (!n) return `<div class="bscard locked${b.boss ? ' boss' : ''}"><div class="bsimg"><img src="${img}" alt="" loading="lazy"></div><div class="bsmid"><b>???</b><small>${b.boss ? 'Jefe' : 'Enemigo'} sin descubrir</small></div></div>`;
+      return `<div class="bscard${b.boss ? ' boss' : ''}"><div class="bsimg"><img src="${img}" alt="" loading="lazy"></div>` +
+        `<div class="bsmid"><b>${esc(b.name)}</b><div class="bstags">${b.tags.map(t => `<span>${esc(t)}</span>`).join('')}</div>` +
+        `<small>${esc(b.desc)}</small><span class="bskills">☠ ${b.boss ? `Derrotado ${plural(n, 'vez', 'veces')}` : `${n.toLocaleString('es-ES')} ${n === 1 ? 'derrotado' : 'derrotados'}`}</span></div></div>`;
+    }).join('');
+  }
+
+  // ---------- Clasificación ----------
+  // Una tabla por mapa y categoría: n (normal), h (Hardcore) y e (Sin Fin, con o sin Hardcore).
+  // Puntos: en Sin Fin, el tiempo aguantado; en las demás, ganar va por delante (y antes es mejor)
+  // y, si no se gana, cuenta el tiempo aguantado.
+  const boardId = (map, cat) => map + '_' + cat;
+  const runCat = run => (run.endless ? 'e' : run.hard ? 'h' : 'n');
+  const runScore = run => (run.endless ? Math.round(run.time) : run.win ? 1000000 - Math.round(run.time) : Math.round(run.time));
+  function submitScore(run) {
+    if (!Cloud.configured || !Cloud.user || !Cloud.boards || run.time < 1) return;
+    const data = {
+      score: runScore(run), time: Math.round(run.time), win: !!run.win, kills: Math.floor(run.kills),
+      lvl: Math.floor(run.level) || 1, char: run.char, coop: !!run.coop,
+    };
+    Cloud.boards.submit(boardId(run.map, runCat(run)), data).catch(e => console.warn('Clasificación: no se pudo guardar la marca', e));
+  }
+  const rk = { map: null, cat: 'n', who: 'all', req: 0 };
+  function openRank() {
+    if (!rk.map) rk.map = S.map;
+    renderRankTabs(); showOnly('rank'); loadRank();
+  }
+  function renderRankTabs() {
+    $('rkMaps').innerHTML = MAPS.map(m => `<button class="rkmap${m.id === rk.map ? ' on' : ''}" data-m="${m.id}" title="${esc(m.name)}"><span>${m.emoji}</span><small>${esc(m.name)}</small></button>`).join('');
+    document.querySelectorAll('#rkCat button').forEach(b => b.classList.toggle('on', b.dataset.c === rk.cat));
+    document.querySelectorAll('#rkWho button').forEach(b => b.classList.toggle('on', b.dataset.w === rk.who));
+  }
+  function rkMsg(t, err) { $('rkMsg').textContent = t; $('rkMsg').classList.toggle('err', !!err); }
+  async function loadRank() {
+    const list = $('rkList');
+    list.innerHTML = '';
+    if (!Cloud.configured) { rkMsg('La clasificación necesita las cuentas online (ver README).', true); return; }
+    if (!Cloud.user) { rkMsg('Inicia sesión en 👤 Cuenta para ver la clasificación y aparecer en ella.'); return; }
+    const req = ++rk.req, id = boardId(rk.map, rk.cat);
+    rkMsg('Cargando…');
+    try {
+      let rows;
+      if (rk.who === 'fr') {
+        const fr = socialOn() ? await Cloud.social.friends() : [];
+        rows = (await Cloud.boards.some(id, [Cloud.user.uid, ...fr.map(f => f.uid)])).sort((a, b) => b.score - a.score);
+      } else rows = await Cloud.boards.top(id, 50);
+      if (req !== rk.req) return;
+      const mp = mapById(rk.map);
+      rkMsg(rows.length ? `${mp.emoji} ${mp.name} · ${rk.cat === 'e' ? 'récord de supervivencia en Sin Fin' : rk.cat === 'h' ? 'Hardcore' : 'normal'}`
+        : rk.who === 'fr' ? 'Ni tú ni tus amigos tenéis marcas aquí todavía.' : 'Todavía no hay marcas aquí. ¡Sé el primero!');
+      const me = Cloud.user.uid;
+      list.innerHTML = rows.map((r, i) => {
+        const pos = i + 1, medal = pos === 1 ? '🥇' : pos === 2 ? '🥈' : pos === 3 ? '🥉' : pos;
+        const ch = CHARS.find(c => c.id === r.char);
+        const res = rk.cat === 'e' ? `♾️ ${fmtTime(+r.time || 0)}` : r.win ? `👑 ${fmtTime(+r.time || 0)}` : `⏱ ${fmtTime(+r.time || 0)}`;
+        return `<div class="rkrow${r.uid === me ? ' me' : ''}${pos <= 3 ? ' top' : ''}"><span class="rkpos">${medal}</span>` +
+          `<div class="rkname"><b>${esc(r.name || 'Jugador')}${r.uid === me ? ' (tú)' : ''}</b><small>${ch ? esc(ch.name) : ''}${r.coop ? ' · 👥' : ''} · Nv. ${+r.lvl || 1} · ☠ ${(+r.kills || 0).toLocaleString('es-ES')}</small></div>` +
+          `<span class="rkres">${res}</span></div>`;
+      }).join('');
+    } catch (e) {
+      if (req !== rk.req) return;
+      rkMsg(Cloud.message(e) + (e && e.code === 'permission-denied' ? ' (vuelve a publicar firestore.rules, ver README)' : ''), true);
+    }
+  }
+  $('rkMaps').addEventListener('click', e => {
+    const b = e.target.closest('button[data-m]');
+    if (!b) return;
+    Sound.play('click'); rk.map = b.dataset.m; renderRankTabs(); loadRank();
+  });
+  document.querySelectorAll('#rkCat button').forEach(b => b.addEventListener('click', () => { Sound.play('click'); rk.cat = b.dataset.c; renderRankTabs(); loadRank(); }));
+  document.querySelectorAll('#rkWho button').forEach(b => b.addEventListener('click', () => { Sound.play('click'); rk.who = b.dataset.w; renderRankTabs(); loadRank(); }));
+
   // Guarda el resultado de una partida en el progreso de esta cuenta.
   // Botín: cada jefe derrotado (hay 4) da un 30% de conseguir un objeto nuevo (o subir uno que ya tienes).
   // Botín de la partida: ya no da objetos sueltos, sino cofres que se abren en Equipo → Cofres.
@@ -6636,17 +7131,49 @@
     return got.map(id => CHESTS.find(c => c.id === id));
   }
 
-  function recordRun(win, t, map, base, goldMult, bossKills = 0, hard = false) {
+  // `run`: resumen de la partida para las estadísticas, el bestiario, las misiones, los logros
+  // y la clasificación ({ win, time, map, hard, endless, coop, kills, bossKills, level, evos, noHit, killsBy, char }).
+  function recordRun(win, t, map, base, goldMult, bossKills = 0, hard = false, run = null) {
     const lockedBefore = MAPS.filter(m => !mapUnlocked(m)).map(m => m.id);
-    let record = false;
+    let record = false, endRecord = false;
     if (t > (S.best[map.id] || 0)) { S.best[map.id] = t; record = true; }
+    if (run && run.endless && t > ((S.st || {}).endBest || 0)) endRecord = true;
     if (win) S.wins[map.id] = (S.wins[map.id] || 0) + 1;
     if (win && hard) { S.hwins = S.hwins || {}; S.hwins[map.id] = (S.hwins[map.id] || 0) + 1; }
     const earned = Math.round(base * map.gold * goldMult * (hard ? HARDCORE.gold : 1));
     S.gold += earned;
-    const loot = rollChests(bossKills, win, hard);
+    // En Sin Fin salen muchos jefes: como mucho cuentan 8 para los cofres.
+    const loot = rollChests(Math.min(8, bossKills), win, hard);
+    const prog = run ? applyRun(run, earned) : { missions: [], achs: [] };
     save();
-    return { earned, record, loot, newMaps: MAPS.filter(m => lockedBefore.includes(m.id) && mapUnlocked(m)) };
+    if (run) submitScore(run);
+    return { earned, record, endRecord, loot, prog, newMaps: MAPS.filter(m => lockedBefore.includes(m.id) && mapUnlocked(m)) };
+  }
+
+  // Daño hecho por cada arma de un jugador: [[id, daño, evolucionada], ...] de mayor a menor.
+  function dmgList(p) {
+    const by = p.dmgBy || {};
+    return Object.keys(by).filter(id => by[id] >= 1)
+      .map(id => { const w = p.weapons.find(x => x.id === id); return [id, Math.round(by[id]), w && w.evolved ? 1 : 0]; })
+      .sort((a, b) => b[1] - a[1]).slice(0, 10);
+  }
+  const fmtNum = n => n >= 1e6 ? (n / 1e6).toFixed(1).replace('.', ',') + ' M' : n >= 1e4 ? Math.round(n / 1e3) + ' k' : String(n);
+  // Barras con el daño de cada arma (`ch`: personaje, para el nombre de su definitiva).
+  function dmgHtml(rows, ch, title) {
+    if (!Array.isArray(rows) || !rows.length) return '';
+    const clean = rows.filter(r => Array.isArray(r) && (WEAPONS[r[0]] || r[0] === 'ult' || PASSIVES[r[0]]) && Number.isFinite(+r[1]) && +r[1] > 0);
+    if (!clean.length) return '';
+    const total = clean.reduce((a, r) => a + +r[1], 0), top = +clean[0][1];
+    const rowsH = clean.map(([id, v, evo], i) => {
+      let icon, name, kind;
+      if (id === 'ult') { icon = (ch && ch.ult && ch.ult.icon) || '🌟'; name = (ch && ch.ult && ch.ult.name) || 'Definitiva'; kind = 'ult'; }
+      else if (WEAPONS[id]) { const d = WEAPONS[id]; icon = d.icon; name = evo && d.evoName ? d.evoName : d.name; kind = d.main ? 'main' : evo ? 'evo' : 'w'; }
+      else { icon = PASSIVES[id].icon; name = PASSIVES[id].name; kind = 'p'; }
+      const pct = Math.round(+v / total * 100);
+      return `<div class="dmrow k-${kind}" style="--i:${i}"><span class="dmic">${icon}</span><div class="dmmid"><div class="dmnm"><b>${esc(name)}</b><small>${fmtNum(+v)} · ${pct}%</small></div>` +
+        `<div class="dmbar"><i style="width:${Math.max(2, +v / top * 100).toFixed(1)}%"></i></div></div></div>`;
+    }).join('');
+    return `<div class="edmg"><div class="edmgT">${title || '⚔️ Daño por arma'}</div>${rowsH}</div>`;
   }
 
   // Pantalla de fin: cabecera de victoria o derrota, fichas con los datos, oro que sube contando
@@ -6663,14 +7190,18 @@
       ...r.newMaps.map(m => ['map', m.emoji, `¡Nuevo mapa: ${m.name}!`, 'Ya puedes jugarlo']),
       ...(r.loot || []).map(c => ['chest', c.icon, c.name, 'Ábrelo gratis en 🎒 Equipo → Cofres']),
       ...(r.hard ? [['hard', '💀', 'Modo Hardcore', `Oro ×${HARDCORE.gold}`]] : []),
+      ...(r.endless ? [['endless', '♾️', 'Modo Sin Fin', r.endRecord ? '¡Nuevo récord de supervivencia!' : `Tu récord: ${fmtTime((S.st || {}).endBest || r.t)}`]] : []),
+      ...((r.prog && r.prog.achs) || []).map(a => ['ach', a.icon, `¡Logro: ${a.name}!`, `Recoge ${rwLabel(a.rw)} en 🎯 Retos`]),
+      ...((r.prog && r.prog.missions) || []).map(m => ['quest', missionIcon(m), 'Misión completada', `${missionText(m)} · recógela en 🎯 Retos`]),
     ];
     const who = (info || '').replace(/(<br>)+$/, '');
     $('endStats').innerHTML =
       `<div class="ehero"><div class="emedal"><span>${win ? '👑' : '💀'}</span></div>` +
-      `<p class="esub">${win ? 'El Rey del Abismo ha sido derrotado.' : 'La horda te ha superado… ¡a la próxima!'}</p></div>` +
+      `<p class="esub">${win ? (r.endless ? `El Rey cayó y aguantaste hasta el ${fmtTime(r.t)}.` : 'El Rey del Abismo ha sido derrotado.') : 'La horda te ha superado… ¡a la próxima!'}</p></div>` +
       (who ? `<div class="ewho">${who}</div>` : '') +
       `<div class="estats">${stat('⏱', fmtTime(r.t), 'Tiempo', r.record ? '🏆 Récord' : '')}${stat('⭐', r.level, 'Nivel')}${stat('☠', r.kills, 'Bajas')}</div>` +
       `<div class="egold"><span class="egic">🪙</span><div><b>+<span id="endGold">0</span></b><small>Oro ganado · total ${S.gold}</small></div></div>` +
+      (r.dmg || '') +
       (rewards.length ? `<div class="erewards">${rewards.map(([k, ic, nm, sub], i) =>
         `<div class="ereward ${k}" style="--i:${i}"><span class="eric">${ic}</span><div><b>${nm}</b><small>${sub}</small></div></div>`).join('')}</div>` : '') +
       (extra || '');
@@ -6688,17 +7219,39 @@
     showOnly('end');
   }
 
+  // Resumen de la partida para el progreso. En local se cuenta lo mejor de los dos jugadores.
+  function runSummary(win, ps) {
+    const best = f => Math.max(0, ...ps.map(f));
+    return {
+      win, time: G.time, map: G.map.id, hard: !!G.hard, endless: !!G.endless, coop: !!G.coop,
+      kills: G.kills, bossKills: G.bossKills, killsBy: G.killsBy,
+      level: best(p => p.level), evos: best(p => p.evos || 0), noHit: best(p => p.firstHit ?? G.time),
+      char: ps[0].ch.id,
+    };
+  }
+
   function endGame(win) {
     if (state === 'over' || state === 'win') return;
+    // Sin Fin: si el Rey del Abismo ya cayó, la partida cuenta como victoria aunque luego caigas.
+    win = !!win || !!(G.endless && G.kingDown);
     state = win ? 'win' : 'over';
     releaseJoys();
     Sound.stopMusic();
     Sound.play(win ? 'win' : 'lose');
     const t = G.time, map = G.map;
     const base = G.gold + Math.floor(t / 10) + G.bossKills * 50 + (win ? 150 : 0);
-    const r = recordRun(win, t, map, base, G.players[0].stats.gold, G.bossKills, G.hard);
-    r.hard = G.hard;
-    if (G.online === 'host') Net.send({ t: 'end', win, time: t, levels: G.players.map(p => p.level), kills: G.kills, base, map: map.id, bossKills: G.bossKills, hard: G.hard });
+    const mine = G.online ? [G.players[0]] : G.players.filter(p => !p.gone);
+    const r = recordRun(win, t, map, base, G.players[0].stats.gold, G.bossKills, G.hard, runSummary(win, mine));
+    r.hard = G.hard; r.endless = G.endless;
+    if (G.online === 'host') {
+      Net.send({
+        t: 'end', win, time: t, levels: G.players.map(p => p.level), kills: G.kills, base, map: map.id, bossKills: G.bossKills, hard: G.hard,
+        endless: G.endless, dmg: G.players.map(dmgList), killsBy: G.killsBy,
+        evos: G.players.map(p => p.evos || 0), noHit: G.players.map(p => Math.round(p.firstHit ?? t)),
+      });
+    }
+    // En local se ven las barras de los dos jugadores; en online, solo las tuyas.
+    r.dmg = mine.map(p => dmgHtml(dmgList(p), p.ch, G.coop && !G.online ? `⚔️ Daño de ${pname(p)} · ${esc(p.ch.name)}` : '')).join('');
     Object.assign(r, { t, level: G.coop ? G.players.map(p => p.level).join(' / ') : G.p.level, kills: G.kills });
     const who = G.online ? '🌐 Online: ' + listNames(G.names) + '<br>'
       : G.coop ? '👥 Cooperativo: ' + G.players.map(p => esc(p.ch.name)).join(' y ') + '<br>' : '';
@@ -6764,6 +7317,17 @@
   });
   click('startBtn', start);
   click('hardBtn', () => { S.hard = !S.hard; save(); renderSelect(); });
+  click('endlessBtn', () => { S.endless = !S.endless; save(); renderSelect(); });
+  click('questsBtn', () => openQuests());
+  click('bestiaryBtn', () => { renderBestiary(); showOnly('bestiary'); });
+  click('rankBtn', openRank);
+  document.querySelectorAll('#qTabs button').forEach(b => b.addEventListener('click', () => { Sound.play('click'); qTab = b.dataset.t; renderQuests(); }));
+  $('qList').addEventListener('click', e => {
+    const b = e.target.closest('button[data-q]');
+    if (!b || b.disabled) return;
+    b.disabled = true;
+    claimQuest(b.dataset.q, b);
+  });
   click('retryBtn', retry);
   click('hostBtn', hostRoom);
   click('joinBtn', joinRoom);
@@ -6773,7 +7337,12 @@
   click('lobbyStart', hostStart);
   click('lobbyCancel', () => { leaveOnline(); renderSelect(); showOnly('select'); });
   click('menuBtn', toMenu);
-  click('quitBtn', toMenu);
+  click('quitBtn', () => {
+    if (!endlessBank()) return toMenu();
+    // Se termina la partida guardando el resultado (sin la cuenta atrás de reanudar).
+    Sound.resume(); state = 'play';
+    endGame(true);
+  });
   $('resumeBtn').addEventListener('click', togglePause);
   $('pauseBtn').addEventListener('click', togglePause);
   document.querySelectorAll('.back').forEach(b => b.addEventListener('click', () => { Sound.play('click'); openMenu(); }));

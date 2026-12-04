@@ -32,6 +32,7 @@
         <span class="toggles">
           <button class="tgl" data-t="sfx" aria-label="Efectos de sonido"></button>
           <button class="tgl" data-t="music" aria-label="Música"></button>
+          <button class="tgl cfgBtn" aria-label="Ajustes" title="Ajustes">⚙️</button>
         </span>
       </div>
       <h1>Horda<br><span>Nocturna</span></h1>
@@ -44,11 +45,83 @@
           <button id="helpBtn">❓ Cómo jugar</button>
           <button id="accountBtn">👤 Cuenta</button>
           <button id="friendsBtn">👥 Amigos <span id="friendsBadge" class="fbadge hidden"></span></button>
+          <button id="questsBtn">🎯 Retos <span id="questsBadge" class="fbadge hidden"></span></button>
+          <button id="rankBtn">🏅 Clasificación</button>
+          <button id="bestiaryBtn">📖 Bestiario</button>
         </div>
       </div>
       <p id="bestTime" class="best"></p>
       <p id="accBadge" class="best"></p>
       <p id="compNote" class="compnote hidden"></p>
+    </div>
+  </div>
+
+  <!-- Ajustes (de este dispositivo) -->
+  <div id="settings" class="overlay hidden">
+    <div class="panel">
+      <h2>Ajustes</h2>
+      <div class="cfg">
+        <label class="cfgRow"><span>🔊 Efectos</span><input id="cfgSfx" type="range" min="0" max="100" step="5"><output id="cfgSfxV"></output></label>
+        <label class="cfgRow"><span>🎵 Música</span><input id="cfgMus" type="range" min="0" max="100" step="5"><output id="cfgMusV"></output></label>
+        <button id="cfgShake" class="cfgTgl" aria-pressed="true"><span>📳 Vibración de pantalla</span><span class="sw"><i></i></span></button>
+        <button id="cfgDmg" class="cfgTgl" aria-pressed="true"><span>💥 Números de daño</span><span class="sw"><i></i></span></button>
+        <div class="cfgRow col"><span>🖥️ Calidad gráfica</span>
+          <div id="cfgQ" class="seg">
+            <button data-q="alta">Alta</button>
+            <button data-q="media">Media</button>
+            <button data-q="baja">Baja</button>
+          </div>
+          <small id="cfgQInfo" class="sub"></small>
+        </div>
+      </div>
+      <p class="sub">Los ajustes se guardan solo en este dispositivo.</p>
+      <button id="cfgBack" class="primary">Volver</button>
+    </div>
+  </div>
+
+  <!-- Retos: misiones diarias y semanales, y logros -->
+  <div id="quests" class="overlay hidden">
+    <div class="panel wide">
+      <div class="topbar"><span class="gold">🪙 <b class="goldAmt">0</b></span></div>
+      <h2>Retos</h2>
+      <div id="qTabs" class="seg">
+        <button data-t="day">📅 Diarias</button>
+        <button data-t="week">🗓️ Semanales</button>
+        <button data-t="ach">🏆 Logros</button>
+      </div>
+      <p id="qInfo" class="sub"></p>
+      <div id="qList" class="qlist"></div>
+      <button class="back">Volver</button>
+    </div>
+  </div>
+
+  <!-- Clasificación online -->
+  <div id="rank" class="overlay hidden">
+    <div class="panel wide">
+      <h2>Clasificación</h2>
+      <div id="rkMaps" class="rkmaps"></div>
+      <div id="rkCat" class="seg">
+        <button data-c="n">⚔️ Normal</button>
+        <button data-c="h">💀 Hardcore</button>
+        <button data-c="e">♾️ Sin Fin</button>
+      </div>
+      <div id="rkWho" class="seg">
+        <button data-w="all">🌍 Todos</button>
+        <button data-w="fr">👥 Amigos</button>
+      </div>
+      <p id="rkMsg" class="sub"></p>
+      <div id="rkList" class="rklist"></div>
+      <button class="back">Volver</button>
+    </div>
+  </div>
+
+  <!-- Bestiario -->
+  <div id="bestiary" class="overlay hidden">
+    <div class="panel wide">
+      <h2>Bestiario</h2>
+      <p id="bsInfo" class="sub"></p>
+      <div id="bsList" class="bslist"></div>
+      <button class="back">Volver</button>
     </div>
   </div>
 
@@ -147,6 +220,7 @@
         <button data-m="online">🌐 Online</button>
       </div>
       <div class="hardRow"><button id="hardBtn" class="hardBtn" aria-pressed="false">💀 Modo Hardcore</button><p id="hardInfo" class="sub"></p></div>
+      <div class="hardRow"><button id="endlessBtn" class="hardBtn endlessBtn" aria-pressed="false">♾️ Modo Sin Fin</button><p id="endlessInfo" class="sub"></p></div>
       <h2 id="p1Title">Elige personaje</h2>
       <p id="eqNote" class="sub eqnote"></p>
       <div id="chars" class="grid chars"></div>
@@ -265,6 +339,7 @@
         <span class="toggles">
           <button class="tgl" data-t="sfx" aria-label="Efectos de sonido"></button>
           <button class="tgl" data-t="music" aria-label="Música"></button>
+          <button class="tgl cfgBtn" aria-label="Ajustes" title="Ajustes">⚙️</button>
         </span>
       </div>
       <h2>Pausa</h2>
