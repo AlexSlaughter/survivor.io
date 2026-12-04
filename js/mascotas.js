@@ -34,21 +34,21 @@ const PET_ACT = {
   buho(p, pt) {
     const t = nearest(pt.x, pt.y, 1, 460)[0];
     if (!t) { pt.t = 0.3; return; }
-    pt.t = 1.5 - 0.1 * pt.lvl;
+    pt.t = 1.6 - 0.1 * pt.lvl;
     const a = Math.atan2(t.y - pt.y, t.x - pt.x);
-    G.bullets.push({ kind: 'bala', x: pt.x, y: pt.y, vx: Math.cos(a) * 560, vy: Math.sin(a) * 560, r: 4, dmg: (10 + 6 * pt.lvl) * p.stats.dmg, life: 1, pierce: pt.lvl >= 4 ? 1 : 0, hit: new Set(), color: '#e8d8b0', kb: 60 });
+    G.bullets.push({ kind: 'bala', x: pt.x, y: pt.y, vx: Math.cos(a) * 560, vy: Math.sin(a) * 560, r: 4, dmg: (8 + 4 * pt.lvl) * p.stats.dmg, life: 1, pierce: pt.lvl >= 5 ? 1 : 0, hit: new Set(), color: '#e8d8b0', kb: 60 });
     sfx('pew', 0.1);
   },
   gato(p, pt) {
-    pt.t = 10 - pt.lvl;
-    if (p.hp < p.maxHp && !G.noHeal) { heal(p, 3 + 2 * pt.lvl); burst(p.x, p.y, '#6fffb0', 8, 80); }
+    pt.t = 11 - pt.lvl;
+    if (p.hp < p.maxHp && !G.noHeal) { heal(p, 3 + pt.lvl); burst(p.x, p.y, '#6fffb0', 8, 80); }
   },
   dragon(p, pt) {
     const t = nearest(pt.x, pt.y, 1, 420)[0];
     if (!t) { pt.t = 0.3; return; }
-    pt.t = 3.4 - 0.2 * pt.lvl;
+    pt.t = 3.6 - 0.2 * pt.lvl;
     const a = Math.atan2(t.y - pt.y, t.x - pt.x);
-    G.bullets.push({ kind: 'cohete', x: pt.x, y: pt.y, vx: Math.cos(a) * 360, vy: Math.sin(a) * 360, r: 7, dmg: (22 + 10 * pt.lvl) * p.stats.dmg, R: 60 + 4 * pt.lvl, life: 2 });
+    G.bullets.push({ kind: 'cohete', x: pt.x, y: pt.y, vx: Math.cos(a) * 360, vy: Math.sin(a) * 360, r: 7, dmg: (16 + 7 * pt.lvl) * p.stats.dmg, R: 60 + 4 * pt.lvl, life: 2 });
     sfx('launch', 0.15);
   },
 };

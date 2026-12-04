@@ -561,11 +561,11 @@ window.HN_DATA = {
   // Mascotas: te siguen en la partida y ayudan. Se compran con oro y se mejoran hasta el nivel 5.
   PETS: [
     { id: 'perro',   icon: '🐶', name: 'Toby, el perro',     cost: 600,  desc: 'Cada pocos segundos trae los cristales y monedas cercanos.', lv: l => `Cada ${(6 - 0.5 * l).toFixed(1)} s · radio ${220 + 40 * l}` },
-    { id: 'buho',    icon: '🦉', name: 'Búho Sabio',         cost: 900,  desc: 'Dispara plumas al enemigo más cercano.', lv: l => `${10 + 6 * l} de daño cada ${(1.5 - 0.1 * l).toFixed(1)} s` },
+    { id: 'buho',    icon: '🦉', name: 'Búho Sabio',         cost: 900,  desc: 'Dispara plumas al enemigo más cercano.', lv: l => `${8 + 4 * l} de daño cada ${(1.6 - 0.1 * l).toFixed(1)} s${l >= 5 ? ' · atraviesa' : ''}` },
     { id: 'tortuga', icon: '🐢', name: 'Tortuga Escudo',     cost: 1000, desc: 'Te protege: recibes menos daño.', lv: l => `-${l >= 4 ? 2 : 1} daño recibido · +${5 * l} vida` },
-    { id: 'gato',    icon: '🐱', name: 'Gato Curandero',     cost: 1200, desc: 'Te cura cada pocos segundos.', lv: l => `+${3 + 2 * l} vida cada ${10 - l} s` },
+    { id: 'gato',    icon: '🐱', name: 'Gato Curandero',     cost: 1200, desc: 'Te cura cada pocos segundos.', lv: l => `+${3 + l} vida cada ${11 - l} s` },
     { id: 'hada',    icon: '🧚', name: 'Hada de la Suerte',  cost: 1500, desc: 'Más experiencia y más suerte con el botín.', lv: l => `+${6 + 3 * l}% experiencia · +${5 * l}% suerte` },
-    { id: 'dragon',  icon: '🐉', name: 'Dragoncito',         cost: 2000, desc: 'Escupe bolas de fuego que explotan.', lv: l => `${22 + 10 * l} de daño en área cada ${(3.4 - 0.2 * l).toFixed(1)} s` },
+    { id: 'dragon',  icon: '🐉', name: 'Dragoncito',         cost: 2000, desc: 'Escupe bolas de fuego que explotan.', lv: l => `${16 + 7 * l} de daño en área cada ${(3.6 - 0.2 * l).toFixed(1)} s` },
   ],
   PET_MAX: 5,
 
