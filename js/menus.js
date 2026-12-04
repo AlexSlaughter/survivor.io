@@ -479,7 +479,8 @@ function filterBar(catalog, shown, total) {
   bar.appendChild(n);
   return bar;
 }
-const upCost = (it, lvl) => Math.round(RARITY[it.rarity].price * 0.4 * lvl);
+// Mejorar un objeto cuesta cada vez más (del nivel 4 al 5: ×2,8 del precio de su rareza).
+const upCost = (it, lvl) => Math.round(RARITY[it.rarity].price * 0.4 * lvl ** 1.5 / 10) * 10;
 function fmtStats(stats, lvl) {
   return Object.keys(stats).map(k => `${STAT_LABELS[k][1](itemValue(stats[k], lvl))} ${STAT_LABELS[k][0]}`).join(' · ');
 }
@@ -647,7 +648,7 @@ function grantItem(it) {
   S.st.chests = (S.st.chests || 0) + 1;
   const had = S.items[it.id] || 0;
   if (had >= ITEM_MAX) {
-    const gold = Math.round(RARITY[it.rarity].price * 0.25);
+    const gold = Math.round(RARITY[it.rarity].price * 0.15 / 10) * 10;
     S.gold += gold;
     return { kind: 'gold', gold };
   }
@@ -816,7 +817,15 @@ function updateBest() {
 
 function showComp(c) {
   const el = $('compNote');
-  el.innerHTML = `🎁 <b>Compensación:</b> has recibido <b>🪙 ${c.gold}</b> por lo que se retiró del juego (${c.names.map(esc).join(', ')}).`;
+  const e = c.eco, legacy = c.gold - (e ? e.gold : 0);
+  let h = '';
+  if (legacy > 0) h += `🎁 <b>Compensación:</b> has recibido <b>🪙 ${legacy}</b> por lo que se retiró del juego (${c.names.map(esc).join(', ')}).`;
+  if (e) {
+    h += (h ? '<br>' : '') + `⚖️ <b>Nuevos precios:</b> tus mejoras se han ajustado a lo que pagaste, con los precios de ahora` +
+      (e.names.length ? ` (${e.names.map(esc).join(', ')})` : '') +
+      (e.gold > 0 ? `, y te devolvemos <b>🪙 ${e.gold}</b> que sobraban.` : '.');
+  }
+  el.innerHTML = h;
   el.classList.remove('hidden');
 }
 

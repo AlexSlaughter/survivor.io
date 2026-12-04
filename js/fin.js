@@ -20,6 +20,7 @@ function rollChests(bossKills, win, hard) {
 
 // `run`: resumen de la partida para las estadísticas, el bestiario, las misiones, los logros
 // y la clasificación ({ win, time, map, hard, endless, coop, kills, bossKills, level, evos, noHit, killsBy, char }).
+const GOLD_MULT_MAX = 2;
 function recordRun(win, t, map, base, goldMult, bossKills = 0, hard = false, run = null) {
   const lockedBefore = MAPS.filter(m => !mapUnlocked(m)).map(m => m.id);
   let record = false, endRecord = false;
@@ -27,7 +28,8 @@ function recordRun(win, t, map, base, goldMult, bossKills = 0, hard = false, run
   if (run && run.endless && t > ((S.st || {}).endBest || 0)) endRecord = true;
   if (win) S.wins[map.id] = (S.wins[map.id] || 0) + 1;
   if (win && hard) { S.hwins = S.hwins || {}; S.hwins[map.id] = (S.hwins[map.id] || 0) + 1; }
-  const earned = Math.round(base * map.gold * goldMult * (hard ? HARDCORE.gold : 1));
+  // Los extras de oro (Codicia, objetos, personaje) se suman, pero como mucho doblan lo ganado.
+  const earned = Math.round(base * map.gold * Math.min(GOLD_MULT_MAX, goldMult) * (hard ? HARDCORE.gold : 1));
   S.gold += earned;
   // En Sin Fin salen muchos jefes: como mucho cuentan 8 para los cofres.
   const loot = rollChests(Math.min(8, bossKills), win, hard);
@@ -126,7 +128,7 @@ function endGame(win) {
   Sound.stopMusic();
   Sound.play(win ? 'win' : 'lose');
   const t = G.time, map = G.map;
-  const base = G.gold + Math.floor(t / 10) + G.bossKills * 50 + (win ? 150 : 0);
+  const base = G.gold + Math.floor(t / 10) + G.bossKills * 40 + (win ? 120 : 0);
   const mine = G.online ? [G.players[0]] : G.players.filter(p => !p.gone);
   const r = recordRun(win, t, map, base, G.players[0].stats.gold, G.bossKills, G.hard, runSummary(win, mine));
   r.hard = G.hard; r.endless = G.endless;

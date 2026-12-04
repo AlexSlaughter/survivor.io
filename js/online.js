@@ -269,7 +269,7 @@ function guestEnd(m) {
     kills: Math.floor(num(m.kills, 1e7)), bossKills, killsBy, level, evos: at('evos', 20), noHit: at('noHit', 36000),
     char: S.char,
   };
-  const r = recordRun(!!m.win, time, map, base, 1 + 0.1 * upLvl('codicia') + (gearStats(myGear()).st.gold || 0), bossKills, !!m.hard, run);
+  const r = recordRun(!!m.win, time, map, base, 1 + 0.06 * upLvl('codicia') + (gearStats(myGear()).st.gold || 0), bossKills, !!m.hard, run);
   r.hard = !!m.hard; r.endless = !!m.endless;
   Object.assign(r, { t: time, level, kills: Math.floor(num(m.kills, 1e7)) });
   const me = G.players[G.localIdx];
