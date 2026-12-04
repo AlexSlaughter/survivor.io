@@ -570,9 +570,9 @@ window.HN_DATA = {
   PET_MAX: 5,
 
   CHESTS: [
-    { id: 'madera', name: 'Cofre de Madera', icon: '📦', price: 300,  rates: { comun: 69.5, raro: 25, epico: 5, legendario: 0.5 } },
-    { id: 'plata',  name: 'Cofre de Plata',  icon: '🎁', price: 900,  rates: { comun: 30, raro: 50, epico: 17, legendario: 3 } },
-    { id: 'oro',    name: 'Cofre Dorado',    icon: '💰', price: 2200, rates: { comun: 0,  raro: 40, epico: 45, legendario: 15 } },
+    { id: 'madera', name: 'Cofre de Madera', icon: '📦', price: 450,  rates: { comun: 69.5, raro: 25, epico: 5, legendario: 0.5 } },
+    { id: 'plata',  name: 'Cofre de Plata',  icon: '🎁', price: 1300, rates: { comun: 30, raro: 50, epico: 17, legendario: 3 } },
+    { id: 'oro',    name: 'Cofre Dorado',    icon: '💰', price: 3200, rates: { comun: 0,  raro: 40, epico: 45, legendario: 15 } },
     // No se vende: solo se gana al completar una partida en modo Hardcore.
     { id: 'leyenda', name: 'Cofre Legendario', icon: '👑', price: 0, hardOnly: true, rates: { comun: 0, raro: 0, epico: 0, legendario: 100 } },
   ],
@@ -583,8 +583,8 @@ window.HN_DATA = {
   // Cofres que se ganan jugando (en vez de objetos sueltos): probabilidad por jefe derrotado
   // y cofre seguro al ganar la partida.
   RUN_CHESTS: {
-    normal: { boss: 'madera', bossChance: 0.25, win: 'madera' },
-    hard:   { boss: 'plata',  bossChance: 0.35, win: 'leyenda' },
+    normal: { boss: 'madera', bossChance: 0.12, win: 'madera', winChance: 0.5 },
+    hard:   { boss: 'plata',  bossChance: 0.2,  win: 'leyenda', winChance: 1 },
   },
 
   SHOP: [

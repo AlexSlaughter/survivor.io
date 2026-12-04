@@ -241,7 +241,7 @@ const WEEK_RULES = {
   rich:   { icon: '🪙', name: 'Fiebre del oro', desc: 'Las monedas valen el doble' },
   wise:   { icon: '📖', name: 'Sabiduría', desc: '+30% de experiencia' },
 };
-const WEEK_REWARD = { c: 'oro' };
+const WEEK_REWARD = { c: 'plata' };
 const weekLetters = key => key.replace(/\D/g, '').split('').map(d => 'abcdefghij'[+d]).join('');
 function weeklyInfo(key = weekKey()) {
   const rnd = seeded(strHash('reto' + key));

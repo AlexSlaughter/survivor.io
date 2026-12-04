@@ -12,7 +12,7 @@ const STAR_TIME = 300;
 const starCount = mask => (mask & 1) + (mask >> 1 & 1) + (mask >> 2 & 1);
 function starRewards(m) {
   const nm = isNightmare(m);
-  return [{ g: Math.round(80 * m.gold / 10) * 10 }, { c: nm ? 'plata' : 'madera' }, { c: nm ? 'oro' : 'plata' }];
+  return [{ g: Math.round(80 * m.gold / 10) * 10 }, { g: Math.round(150 * m.gold / 10) * 10 }, { c: nm ? 'plata' : 'madera' }];
 }
 // Suma las estrellas de una partida. Devuelve las nuevas (0, 1 o 2 = primera, segunda o tercera).
 function awardStars(map, win, t, hard, noRevive) {
@@ -75,7 +75,7 @@ const dailyHtml = () => {
 
 // ---------- Calendario de entrada (7 días) ----------
 // Un premio por cada día que entras seguido; si fallas un día, o completas los 7, vuelve a empezar.
-const LOGIN_RW = [{ g: 100 }, { g: 150 }, { c: 'madera' }, { g: 250 }, { g: 300 }, { c: 'plata' }, { c: 'oro' }];
+const LOGIN_RW = [{ g: 100 }, { g: 150 }, { g: 200 }, { g: 250 }, { c: 'madera' }, { g: 350 }, { c: 'plata' }];
 function dayBefore(key) {
   const [y, m, d] = key.split('-').map(Number), dt = new Date(y, m - 1, d - 1);
   return dateKey(dt);
@@ -97,8 +97,8 @@ function openCalendar() {
       `<b>${rw.g ? rw.g : CHESTS.find(c => c.id === rw.c).name}</b>${cls === 'got' ? '<i class="calOk">✔</i>' : ''}</div>`;
   }).join('');
   $('calInfo').textContent = st.claimed ? '¡Ya has recogido el premio de hoy! Vuelve mañana para el siguiente.'
-    : st.reset ? 'Te saltaste un día y la racha vuelve a empezar. ¡Entra cada día para llegar al Cofre Dorado!'
-      : 'Entra cada día seguido para llegar al Cofre Dorado del día 7. Si fallas un día, vuelve a empezar.';
+    : st.reset ? 'Te saltaste un día y la racha vuelve a empezar. ¡Entra cada día para llegar al Cofre de Plata!'
+      : 'Entra cada día seguido para llegar al Cofre de Plata del día 7. Si fallas un día, vuelve a empezar.';
   const b = $('calClaim');
   b.disabled = st.claimed;
   b.textContent = st.claimed ? 'Vuelve mañana' : `Recoger ${rwLabel(LOGIN_RW[st.day])}`;
