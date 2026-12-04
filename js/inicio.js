@@ -158,6 +158,7 @@ addEventListener('pageshow', resetGfx);
 addEventListener('focus', resetGfx);
 openMenu();
 if (pendingComp) showComp(pendingComp);
+$('noticeOk').addEventListener('click', () => { Sound.init(); Sound.play('click'); closeNotice(); });
 
 // ---------- Bucle principal ----------
 let last = performance.now();

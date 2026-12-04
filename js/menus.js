@@ -815,18 +815,30 @@ function updateBest() {
   $('bestTime').textContent = b > 0 ? `Mejor tiempo en ${mapById(S.map).name}: ${fmtTime(b)}` : '';
 }
 
+// Ventana con el aviso de compensación o de reajuste de precios. Se queda hasta pulsar «Entendido».
 function showComp(c) {
-  const el = $('compNote');
-  const e = c.eco, legacy = c.gold - (e ? e.gold : 0);
+  if (!c || typeof c !== 'object') return;
+  const e = c.eco, legacy = (+c.gold || 0) - (e ? +e.gold || 0 : 0);
+  const names = x => (Array.isArray(x) ? x : []).map(esc).join(', ');
   let h = '';
-  if (legacy > 0) h += `🎁 <b>Compensación:</b> has recibido <b>🪙 ${legacy}</b> por lo que se retiró del juego (${c.names.map(esc).join(', ')}).`;
+  if (legacy > 0) h += `<div class="ntItem"><span class="ntIc">🎁</span><div><b>Compensación</b><p>Has recibido <b>🪙 ${legacy}</b> por lo que se retiró del juego (${names(c.names)}).</p></div></div>`;
   if (e) {
-    h += (h ? '<br>' : '') + `⚖️ <b>Nuevos precios:</b> tus mejoras se han ajustado a lo que pagaste, con los precios de ahora` +
-      (e.names.length ? ` (${e.names.map(esc).join(', ')})` : '') +
-      (e.gold > 0 ? `, y te devolvemos <b>🪙 ${e.gold}</b> que sobraban.` : '.');
+    h += `<div class="ntItem"><span class="ntIc">⚖️</span><div><b>Nuevos precios</b><p>La tienda, las mejoras de objetos, los personajes y los cofres cuestan más, y los mapas difíciles dan menos oro. ` +
+      (e.generic
+        ? 'Tus mejoras ya se ajustaron a lo que pagaste, con los precios de ahora, y el oro que sobraba se te devolvió.'
+        : 'Tus mejoras se han ajustado a lo que pagaste, con los precios de ahora' +
+          (e.gold > 0 ? `, y te devolvemos <b>🪙 ${e.gold}</b> que sobraban.` : '.')) +
+      '</p>' + (Array.isArray(e.names) && e.names.length ? `<ul class="ntList">${e.names.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : '') + '</div></div>';
   }
-  el.innerHTML = h;
-  el.classList.remove('hidden');
+  if (!h) return;
+  try { localStorage.setItem(NOTICE_KEY, JSON.stringify(c)); } catch (err) { /* nada */ }
+  $('noticeBody').innerHTML = h;
+  $('notice').classList.remove('hidden');
+  refreshGold();
+}
+function closeNotice() {
+  $('notice').classList.add('hidden');
+  try { localStorage.removeItem(NOTICE_KEY); } catch (err) { /* nada */ }
 }
 
 function openMenu() { refreshGold(); syncToggles(); updateBest(); renderAccount(); updateQuestsBadge(); showOnly('menu'); pullCloud(false); }
