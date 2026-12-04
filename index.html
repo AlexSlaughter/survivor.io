@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@600;700;800&family=Nunito:wght@400;600;700;800;900&display=swap">
-  <link rel="stylesheet" href="style.css?v=202612050100">
+  <link rel="stylesheet" href="style.css?v=202612050500">
 </head>
 <body>
   <canvas id="game"></canvas>
@@ -23,6 +23,28 @@
   <div id="chestPops"></div>
   <div id="inviteCard" class="hidden" role="alert"></div>
   <div id="countdown" class="hidden" aria-live="assertive"></div>
+  <!-- Reto semanal -->
+  <div id="weekly" class="hidden" role="dialog" aria-modal="true" aria-labelledby="wkTitle">
+    <div class="ntBox wkBox">
+      <h2 id="wkTitle">🗓️ Reto semanal</h2>
+      <div id="wkBody"></div>
+      <div class="actions"><button id="wkClose">Cerrar</button><button id="wkPlay" class="primary">⚔️ Jugar el reto</button></div>
+    </div>
+  </div>
+  <!-- Emotes en las partidas online -->
+  <button id="emoteBtn" class="hidden" aria-label="Mensajes rápidos">💬</button>
+  <div id="emoteBar" class="hidden">
+    <button data-e="0">🆘 ¡Ayuda!</button><button data-e="1">📍 ¡Aquí!</button><button data-e="2">👍 ¡Bien!</button><button data-e="3">🎉 ¡GG!</button>
+  </div>
+  <!-- Calendario de entrada: un premio por cada día seguido -->
+  <div id="calendar" class="hidden" role="dialog" aria-modal="true" aria-labelledby="calTitle">
+    <div class="ntBox calBox">
+      <h2 id="calTitle">📅 Premio diario</h2>
+      <div id="calGrid" class="calGrid"></div>
+      <p id="calInfo" class="sub"></p>
+      <div class="actions"><button id="calClose">Cerrar</button><button id="calClaim" class="primary">Recoger</button></div>
+    </div>
+  </div>
   <!-- Aviso importante (compensación o reajuste de precios): se queda hasta pulsar «Entendido» -->
   <div id="notice" class="hidden" role="dialog" aria-modal="true" aria-labelledby="noticeTitle">
     <div class="ntBox">
@@ -43,12 +65,13 @@
         <span class="toggles">
           <button class="tgl" data-t="sfx" aria-label="Efectos de sonido"></button>
           <button class="tgl" data-t="music" aria-label="Música"></button>
+          <button id="calBtn" class="tgl calBtn" aria-label="Premio diario" title="Premio diario">📅</button>
           <button class="tgl cfgBtn" aria-label="Ajustes" title="Ajustes">⚙️</button>
         </span>
       </div>
       <h1>Horda<br><span>Nocturna</span></h1>
       <p class="tag">Sobrevive 10 minutos y derrota al <b>Rey del Abismo</b>.</p>
-      <button id="playBtn" class="primary big">Jugar</button>
+      <button id="playBtn" class="primary big">Jugar <span id="playBadge" class="fbadge hidden" title="Premios de estrellas por recoger"></span></button>
       <p id="bestTime" class="best"></p>
       <nav class="mgroups" aria-label="Menú">
         <section class="mgroup">
@@ -128,6 +151,8 @@
         <button data-c="n">⚔️ Normal</button>
         <button data-c="h">💀 Hardcore</button>
         <button data-c="e">♾️ Sin Fin</button>
+        <button data-c="b">👹 Jefes</button>
+        <button data-c="w">🗓️ Reto</button>
       </div>
       <div id="rkWho" class="seg">
         <button data-w="all">🌍 Todos</button>
@@ -243,8 +268,8 @@
   <div id="worlds" class="overlay worlds hidden">
     <div class="wsky" aria-hidden="true"></div>
     <div class="wtop">
-      <button id="wBack" class="wround" aria-label="Volver">‹</button>
-      <span class="gold">🪙 <b class="goldAmt">0</b></span>
+      <span class="wtopL"><button id="wBack" class="wround" aria-label="Volver">‹</button><button id="weeklyBtn" class="wpill wkBtn">🗓️ Reto semanal</button></span>
+      <span class="wtopR"><span id="wStarsTot" class="wpill"></span><span class="gold">🪙 <b class="goldAmt">0</b></span></span>
     </div>
     <div class="wtitle"><small id="wChap">Capítulo 1</small><h2 id="wName"></h2></div>
     <div class="wstage">
@@ -255,6 +280,7 @@
     <div id="wDots" class="wdots"></div>
     <div id="wInfo" class="winfo"></div>
     <button id="wPlay" class="primary big wplay">⚔️ Jugar</button>
+    <p id="wDaily" class="wdaily"></p>
   </div>
 
   <!-- Selección de personaje (después de elegir la isla) -->
@@ -262,6 +288,7 @@
     <div class="panel wide">
       <div class="topbar"><span class="gold">🪙 <b class="goldAmt">0</b></span></div>
       <button id="mapChip" class="mapchip" aria-label="Cambiar de mapa"></button>
+      <div id="weekBanner" class="weekBanner hidden"></div>
       <p id="mapNote" class="sub hidden">🌐 En online, el mapa lo decide quien crea la sala.</p>
       <div id="modeRow" class="seg">
         <button data-m="solo">👤 1 jugador</button>
@@ -270,6 +297,7 @@
       </div>
       <div class="hardRow"><button id="hardBtn" class="hardBtn" aria-pressed="false">💀 Modo Hardcore</button><p id="hardInfo" class="sub"></p></div>
       <div class="hardRow"><button id="endlessBtn" class="hardBtn endlessBtn" aria-pressed="false">♾️ Modo Sin Fin</button><p id="endlessInfo" class="sub"></p></div>
+      <div class="hardRow"><button id="rushBtn" class="hardBtn rushBtn" aria-pressed="false">👹 Modo Jefes</button><p id="rushInfo" class="sub"></p></div>
       <h2 id="p1Title">Elige personaje</h2>
       <p id="eqNote" class="sub eqnote"></p>
       <div id="chars" class="grid chars"></div>
@@ -411,22 +439,24 @@
   </div>
 
   <script src="firebase-config.js?v=202611300002"></script>
-  <script src="cloud.js?v=202612050100"></script>
+  <script src="cloud.js?v=202612050500"></script>
   <script src="net.js?v=202612031200"></script>
-  <script src="data.js?v=202612050100"></script>
-  <script src="audio.js?v=202612050100"></script>
+  <script src="data.js?v=202612050500"></script>
+  <script src="audio.js?v=202612050500"></script>
   <!-- El juego: scripts clásicos que comparten el ámbito global, en este orden (ver js/nucleo.js). -->
-  <script src="js/nucleo.js?v=202612050100"></script>
-  <script src="js/partida.js?v=202612050100"></script>
-  <script src="js/armas.js?v=202612050100"></script>
-  <script src="js/enemigos.js?v=202612050100"></script>
-  <script src="js/dibujo.js?v=202612050100"></script>
-  <script src="js/ultis.js?v=202612050100"></script>
-  <script src="js/menus.js?v=202612050100"></script>
-  <script src="js/online.js?v=202612050100"></script>
-  <script src="js/flujo.js?v=202612050100"></script>
-  <script src="js/progreso.js?v=202612050100"></script>
-  <script src="js/fin.js?v=202612050100"></script>
-  <script src="js/inicio.js?v=202612050100"></script>
+  <script src="js/nucleo.js?v=202612050500"></script>
+  <script src="js/partida.js?v=202612050500"></script>
+  <script src="js/armas.js?v=202612050500"></script>
+  <script src="js/enemigos.js?v=202612050500"></script>
+  <script src="js/dibujo.js?v=202612050500"></script>
+  <script src="js/ultis.js?v=202612050500"></script>
+  <script src="js/menus.js?v=202612050500"></script>
+  <script src="js/online.js?v=202612050500"></script>
+  <script src="js/flujo.js?v=202612050500"></script>
+  <script src="js/progreso.js?v=202612050500"></script>
+  <script src="js/premios.js?v=202612050500"></script>
+  <script src="js/eventos.js?v=202612050500"></script>
+  <script src="js/fin.js?v=202612050500"></script>
+  <script src="js/inicio.js?v=202612050500"></script>
 </body>
 </html>

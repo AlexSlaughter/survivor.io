@@ -1349,3 +1349,130 @@ button.wplay.locked { background: #6b6680; color: #ddd; box-shadow: 0 5px 0 #454
 .ntList { margin: 8px 0 0; padding-left: 18px; font-size: 13px; color: var(--text-2); columns: 2; column-gap: 18px; }
 .ntList li { break-inside: avoid; margin: 2px 0; }
 @media (max-width: 420px) { .ntList { columns: 1; } }
+
+/* ---------- Estrellas por capítulo (carrusel) ---------- */
+#playBtn { position: relative; }
+#playBtn .fbadge { position: absolute; top: -8px; right: -8px; margin: 0; font-family: Nunito, sans-serif; font-size: 13px; min-width: 24px; height: 24px; }
+.wtopR { display: flex; gap: 8px; align-items: center; }
+.wpill { padding: 6px 12px; border-radius: 999px; background: rgba(0, 0, 0, .3); color: #ffe38a; font-weight: 800; font-size: 15px; }
+.wstars { position: absolute; left: 50%; bottom: calc(6% + 42px); transform: translateX(-50%); display: flex; gap: 1px; pointer-events: none; }
+.wstars i { font-style: normal; font-size: 18px; color: rgba(255, 255, 255, .25); text-shadow: 0 2px 3px rgba(0, 0, 0, .5); }
+.wstars i.on { color: #ffd54a; text-shadow: 0 0 8px rgba(255, 200, 60, .8), 0 2px 3px rgba(0, 0, 0, .5); }
+.wslide.locked .wstars { display: none; }
+.wgift { display: none; position: absolute; right: 12%; top: 12%; font-size: 26px; animation: iconBob 1.2s infinite; pointer-events: none; filter: drop-shadow(0 0 8px rgba(255, 210, 90, .8)); }
+.wslide.gift .wgift { display: block; }
+.wstarList { display: grid; gap: 4px; margin: 8px 0 2px; text-align: left; }
+.wstarRow { display: flex; align-items: center; gap: 8px; padding: 3px 8px; border-radius: 10px; background: rgba(255, 255, 255, .06); font-size: 13px; color: rgba(255, 255, 255, .7); }
+.wstarRow.on { color: #fff; }
+.wsi { width: 18px; text-align: center; color: #ffd54a; }
+.wst { flex: 1; min-width: 0; }
+.wrw { flex: none; font-size: 12px; font-weight: 700; color: rgba(255, 255, 255, .55); }
+.wrw.done { color: #9be3b5; }
+.wclaim {
+  flex: none; margin: 0; min-height: 0; padding: 4px 10px; font-size: 12px; font-weight: 900; border: none; border-radius: 999px;
+  color: #3a2400; background: linear-gradient(180deg, #ffd45a, #f0a21f); box-shadow: 0 2px 0 #a8661a; animation: newPulse 1.4s infinite;
+}
+.wdaily { margin: 0; font-size: 13px; color: rgba(255, 255, 255, .8); }
+.wdaily b { color: #ffe38a; }
+@media (max-height: 640px) { .wstarList { grid-template-columns: repeat(3, 1fr); } .wst { display: none; } .wstarRow { justify-content: center; } }
+
+/* ---------- Calendario de entrada ---------- */
+#calendar {
+  position: fixed; inset: 0; z-index: 25; display: flex; align-items: center; justify-content: center;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  background: rgba(10, 8, 26, .7); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+}
+.calGrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 6px; }
+.calDay {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; border-radius: 14px;
+  background: var(--card); border: 2px solid var(--line); font-size: 13px;
+}
+.calDay small { font-size: 11px; font-weight: 800; color: var(--text-3); text-transform: uppercase; letter-spacing: .5px; }
+.calDay .calIc { font-size: 26px; line-height: 1.2; }
+.calDay b { font-size: 12px; color: var(--text); line-height: 1.15; }
+.calDay.big { grid-column: span 2; background: linear-gradient(160deg, #fff6da, #f6e3a8); border-color: #e9bd4f; }
+.calDay.big .calIc { font-size: 34px; }
+.calDay.got { opacity: .55; }
+.calDay.today { border-color: #f0a21f; background: #fff3cf; box-shadow: 0 0 0 3px rgba(240, 162, 31, .3), 0 0 16px rgba(240, 162, 31, .45); animation: newPulse 1.4s infinite; }
+.calOk { position: absolute; top: 4px; right: 6px; font-style: normal; font-weight: 900; color: var(--good); }
+#calBtn { position: relative; }
+#calBtn.ready::after { content: ""; position: absolute; top: 2px; right: 2px; width: 10px; height: 10px; border-radius: 50%; background: #e0506e; box-shadow: 0 0 0 2px #fff; animation: newPulse 1.4s infinite; }
+.erewards .ereward.daily.low { opacity: .8; }
+
+/* ---------- Modo Jefes ---------- */
+.rushBtn.on { color: #fff; border-color: transparent; background: linear-gradient(160deg, #d6624a, #8a2a3a); }
+.rushBtn.on:hover { background: linear-gradient(160deg, #e0705a, #9a3445); }
+.rushBtn.on .hk { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #ffab8f, 0 0 14px rgba(255, 120, 90, .7); }
+.rushBtn.on .ht small { color: #ffd9cf; }
+.rushBtn.on .sw { background: #ffab8f; }
+
+/* ---------- Reto semanal ---------- */
+.wtopL { display: flex; gap: 8px; align-items: center; }
+.wkBtn { margin: 0; min-height: 0; border: 1px solid rgba(255, 215, 94, .5); cursor: pointer; box-shadow: 0 3px 0 rgba(0, 0, 0, .3); }
+.wkBtn:hover { background: rgba(0, 0, 0, .45); }
+#weekly {
+  position: fixed; inset: 0; z-index: 25; display: flex; align-items: center; justify-content: center;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  background: rgba(10, 8, 26, .7); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+}
+.wkMap {
+  --wacc: #3a2f8f; display: flex; align-items: center; gap: 10px; padding: 6px 12px 6px 6px; border-radius: 14px; text-align: left; color: #fff;
+  background: linear-gradient(110deg, #16122b, color-mix(in srgb, var(--wacc) 70%, #16122b));
+}
+.wkMap small { display: block; font-size: 11px; font-weight: 900; letter-spacing: 1.5px; text-transform: uppercase; color: #ffd86b; }
+.wkMap b { font-size: 18px; }
+.wkIsle { flex: none; width: 90px; }
+.wkIsle canvas { display: block; width: 100%; height: auto; }
+.wkRules { display: grid; gap: 6px; margin: 10px 0; }
+.wkRule { display: flex; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 12px; text-align: left; border: 1px solid var(--line); }
+.wkRule > span { font-size: 24px; }
+.wkRule b { display: block; color: var(--text); }
+.wkRule small { color: var(--text-2); font-size: 13px; }
+.wkRule.bad { background: #fbe9ee; border-color: #f0c3cf; }
+.wkRule.good { background: #e3f4ec; border-color: #b1dcc6; }
+.wkState { margin: 0 0 6px; font-weight: 700; color: var(--text-2); }
+.weekBanner { display: flex; flex-direction: column; gap: 2px; margin: 4px 0 12px; padding: 10px 14px; border-radius: 14px; color: #fff; background: linear-gradient(110deg, #16122b, #6a3a8a); }
+.weekBanner b { font-size: 17px; }
+.weekBanner span { font-size: 13px; color: #e8d8ff; }
+
+/* ---------- Emotes en online ---------- */
+#emoteBtn {
+  position: fixed; z-index: 5; top: calc(env(safe-area-inset-top, 0px) + 68px); right: calc(env(safe-area-inset-right, 0px) + 12px);
+  width: 44px; height: 44px; padding: 0; margin: 0; font-size: 20px; border-radius: 50%;
+  background: rgba(22, 18, 43, .72); border: 1.5px solid rgba(200, 190, 255, .35); box-shadow: none;
+}
+#emoteBar {
+  position: fixed; z-index: 6; top: calc(env(safe-area-inset-top, 0px) + 68px); right: calc(env(safe-area-inset-right, 0px) + 64px);
+  display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; max-width: 230px;
+}
+#emoteBar button { margin: 0; min-height: 38px; padding: 6px 12px; font-size: 14px; font-weight: 800; border-radius: 999px; background: rgba(255, 255, 255, .95); }
+
+/* ---------- Pantalla final más vistosa ---------- */
+.confetti { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 3; }
+.confetti i {
+  position: absolute; top: -12px; width: 8px; height: 13px; border-radius: 2px; opacity: 0;
+  animation: confettiFall var(--t) cubic-bezier(.3, .6, .5, 1) var(--d) forwards;
+}
+@keyframes confettiFall {
+  0% { opacity: 1; transform: translate(0, 0) rotate(0); }
+  85% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--x), 105vh) rotate(var(--r)); }
+}
+.flycoin { position: fixed; left: -14px; top: -14px; z-index: 40; font-size: 24px; pointer-events: none; filter: drop-shadow(0 2px 3px rgba(120, 80, 0, .5)); }
+.egold.bump { animation: goldBump .25s ease-out; }
+@keyframes goldBump { 50% { transform: scale(1.06); box-shadow: 0 4px 0 #dcb55a, 0 0 26px rgba(255, 200, 60, .75); } }
+/* Los cofres ganados se agitan y se abren con un destello. */
+.ereward.chest .eric, .ereward.week .eric { position: relative; animation: chestShake .45s ease-in-out calc(.95s + var(--i, 0) * .18s) 2, chestPop .35s cubic-bezier(.2, 1.8, .4, 1) calc(1.85s + var(--i, 0) * .18s) both; }
+.ereward.chest .eric::after, .ereward.week .eric::after {
+  content: ""; position: absolute; inset: -10px; border-radius: 50%; pointer-events: none; opacity: 0;
+  background: repeating-conic-gradient(rgba(255, 215, 94, .9) 0 12deg, transparent 12deg 36deg);
+  -webkit-mask: radial-gradient(circle, transparent 40%, #000 45%, transparent 72%); mask: radial-gradient(circle, transparent 40%, #000 45%, transparent 72%);
+  animation: chestRays .9s ease-out calc(1.85s + var(--i, 0) * .18s) both;
+}
+@keyframes chestShake { 25% { transform: rotate(-14deg); } 75% { transform: rotate(14deg); } }
+@keyframes chestPop { 0% { transform: scale(1); } 50% { transform: scale(1.35); box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--c), 0 0 24px rgba(255, 210, 90, .9); } 100% { transform: scale(1); } }
+@keyframes chestRays { 0% { opacity: 0; transform: scale(.6) rotate(0); } 30% { opacity: 1; } 100% { opacity: 0; transform: scale(1.5) rotate(60deg); } }
+.ereward.week { --c: #8a4ec0; }
+.ereward.rush { --c: #c2410c; }
+.ereward.star { --c: #e0a72e; }
+@media (prefers-reduced-motion: reduce) { .ereward.chest .eric, .ereward.week .eric, .ereward.chest .eric::after, .ereward.week .eric::after { animation: none !important; } }

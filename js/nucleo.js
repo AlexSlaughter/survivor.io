@@ -183,7 +183,8 @@ function sanitizeCfg(c) {
   return d;
 }
 const defaultSave = () => ({ gold: 0, up: {}, chars: ['marc'], char: 'marc', map: 'bosque', best: {}, wins: {}, sfx: true, music: true, t: 0, mode: 'solo', char2: 'marc', items: {}, equip: {}, comp1: true, eco2: true, ecoSeen: true, hard: false, endless: false, chests: {}, hwins: {}, cfg: defaultCfg(),
-  st: {}, bk: {}, ach: {}, mis: { day: null, week: null } });
+  st: {}, bk: {}, ach: {}, mis: { day: null, week: null },
+  stars: {}, starRw: {}, login: { d: '', n: 0 }, daily: { d: '', n: 0 }, bossRush: false, wk: null });
 function loadSave() {
   let s = null;
   try { s = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch (e) { /* sin almacenamiento */ }
@@ -226,6 +227,9 @@ function sanitize(o) {
   }
   d.hard = o.hard === true;
   d.endless = o.endless === true;
+  d.bossRush = o.bossRush === true && !d.endless;
+  d.wk = o.wk && typeof o.wk.k === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.wk.k)
+    ? { k: o.wk.k, done: o.wk.done === true, best: Math.max(0, Math.min(36000, Math.floor(+o.wk.best) || 0)) } : null;
   d.chests = sanitizeChests(o.chests);
   d.st = sanitizeCounts(o.st, ST_KEYS);
   // Guardados de antes de las estadísticas: las victorias ya conseguidas también cuentan.
@@ -241,6 +245,15 @@ function sanitize(o) {
   d.cfg = sanitizeCfg(o.cfg);
   d.t = Number.isFinite(+o.t) ? +o.t : 0;
   Object.assign(d, sanitizeGear(o.items, o.equip));
+  // Estrellas: además de las guardadas, las que ya se ganaron antes de que existieran.
+  d.stars = sanitizeMasks(o.stars);
+  for (const m of MAPS) {
+    const v = ((d.best[m.id] || 0) >= 300 ? 1 : 0) | (d.wins[m.id] ? 2 : 0) | (d.hwins[m.id] ? 4 : 0);
+    if (v) d.stars[m.id] = (d.stars[m.id] || 0) | v;
+  }
+  d.starRw = sanitizeMasks(o.starRw);
+  d.login = sanitizeDayCount(o.login, 7);
+  d.daily = sanitizeDayCount(o.daily, 999);
   // Guardados de antes del cambio de personajes y armas: se compensa una sola vez.
   if (!o.comp1) {
     const c = legacyRefund(o);
@@ -264,6 +277,20 @@ function sanitize(o) {
   d.ecoSeen = true;
   return d;
 }
+
+// Estrellas de cada mapa y premios ya recogidos: un número de 0 a 7 (un bit por estrella).
+function sanitizeMasks(o) {
+  const out = {};
+  for (const m of MAPS) { const v = Math.floor(+(o && o[m.id]) || 0) & 7; if (v) out[m.id] = v; }
+  return out;
+}
+const orMasks = (a, b) => { const out = Object.assign({}, a); for (const k in b) out[k] = (out[k] || 0) | b[k]; return out; };
+// Calendario de entrada y partidas con premio: { d: fecha AAAA-MM-DD, n: cuántos }.
+function sanitizeDayCount(o, max) {
+  const d = o && typeof o.d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.d) ? o.d : '';
+  return { d, n: d ? Math.max(0, Math.min(max, Math.floor(+o.n) || 0)) : 0 };
+}
+const laterDay = (a, b) => (a.d !== b.d ? (a.d > b.d ? a : b) : { d: a.d, n: Math.max(a.n, b.n) });
 
 // Combina dos guardados: los desbloqueos se suman y el oro se toma del guardado más reciente.
 // Equipo válido: niveles entre 1 y el máximo, y solo objetos que se tienen en el hueco correcto.
@@ -321,8 +348,16 @@ function mergeSaves(a, b) {
   m.bk = maxCounts(a.bk, b.bk, BESTIARY.map(x => x.id));
   m.ach = Object.assign({}, a.ach, b.ach);
   m.mis = { day: mergeMis(a.mis && a.mis.day, b.mis && b.mis.day), week: mergeMis(a.mis && a.mis.week, b.mis && b.mis.week) };
+  m.stars = orMasks(a.stars || {}, b.stars || {});
+  m.starRw = orMasks(a.starRw || {}, b.starRw || {});
+  m.login = laterDay(a.login || { d: '', n: 0 }, b.login || { d: '', n: 0 });
+  m.daily = laterDay(a.daily || { d: '', n: 0 }, b.daily || { d: '', n: 0 });
   m.hard = !!newer.hard;
   m.endless = !!newer.endless;
+  m.bossRush = !!newer.bossRush;
+  // Reto semanal: la semana más reciente; si es la misma, lo mejor de los dos.
+  const wa = a.wk, wb = b.wk;
+  m.wk = !wa || !wb ? wa || wb || null : wa.k !== wb.k ? (wa.k > wb.k ? wa : wb) : { k: wa.k, done: wa.done || wb.done, best: Math.max(wa.best, wb.best) };
   m.t = Math.max(a.t || 0, b.t || 0);
   m.items = {};
   for (const it of ITEMS) { const l = Math.max(a.items[it.id] || 0, b.items[it.id] || 0); if (l) m.items[it.id] = l; }

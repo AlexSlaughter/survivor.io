@@ -226,9 +226,11 @@ function renderBestiary() {
 // Una tabla por mapa y categoría: n (normal), h (Hardcore) y e (Sin Fin, con o sin Hardcore).
 // Puntos: en Sin Fin, el tiempo aguantado; en las demás, ganar va por delante (y antes es mejor)
 // y, si no se gana, cuenta el tiempo aguantado.
-const boardId = (map, cat) => map + '_' + cat;
-const runCat = run => (run.endless ? 'e' : run.hard ? 'h' : 'n');
-const runScore = run => (run.endless ? Math.round(run.time) : run.win ? 1000000 - Math.round(run.time) : Math.round(run.time));
+// El reto semanal tiene una sola tabla por semana (el mapa es el de la semana).
+const boardId = (map, cat) => (cat === 'w' ? weeklyInfo().board : map) + '_' + cat;
+const runCat = run => (run.weekly ? 'w' : run.rush ? 'b' : run.endless ? 'e' : run.hard ? 'h' : 'n');
+// Modo Jefes: cuantos más jefes, mejor; con los mismos, gana quien tarde menos.
+const runScore = run => (run.rush ? (run.bossKills || 0) * 10000 + Math.max(0, 9999 - Math.round(run.time)) : run.endless ? Math.round(run.time) : run.win ? 1000000 - Math.round(run.time) : Math.round(run.time));
 function submitScore(run) {
   if (!Cloud.configured || !Cloud.user || !Cloud.boards || run.time < 1) return;
   const data = {
@@ -245,6 +247,7 @@ function openRank() {
 function renderRankTabs() {
   $('rkMaps').innerHTML = MAPS.map(m => `<button class="rkmap${m.id === rk.map ? ' on' : ''}" data-m="${m.id}" title="${esc(m.name)}"><span>${m.emoji}</span><small>${esc(m.name)}</small></button>`).join('');
   document.querySelectorAll('#rkCat button').forEach(b => b.classList.toggle('on', b.dataset.c === rk.cat));
+  $('rkMaps').classList.toggle('hidden', rk.cat === 'w');
   document.querySelectorAll('#rkWho button').forEach(b => b.classList.toggle('on', b.dataset.w === rk.who));
 }
 function rkMsg(t, err) { $('rkMsg').textContent = t; $('rkMsg').classList.toggle('err', !!err); }
@@ -262,14 +265,15 @@ async function loadRank() {
       rows = (await Cloud.boards.some(id, [Cloud.user.uid, ...fr.map(f => f.uid)])).sort((a, b) => b.score - a.score);
     } else rows = await Cloud.boards.top(id, 50);
     if (req !== rk.req) return;
-    const mp = mapById(rk.map);
-    rkMsg(rows.length ? `${mp.emoji} ${mp.name} · ${rk.cat === 'e' ? 'récord de supervivencia en Sin Fin' : rk.cat === 'h' ? 'Hardcore' : 'normal'}`
+    const mp = rk.cat === 'w' ? weeklyInfo().map : mapById(rk.map);
+    const catName = { e: 'récord de supervivencia en Sin Fin', h: 'Hardcore', b: 'Modo Jefes', w: 'reto de esta semana', n: 'normal' }[rk.cat];
+    rkMsg(rows.length ? `${mp.emoji} ${mp.name} · ${catName}`
       : rk.who === 'fr' ? 'Ni tú ni tus amigos tenéis marcas aquí todavía.' : 'Todavía no hay marcas aquí. ¡Sé el primero!');
     const me = Cloud.user.uid;
     list.innerHTML = rows.map((r, i) => {
       const pos = i + 1, medal = pos === 1 ? '🥇' : pos === 2 ? '🥈' : pos === 3 ? '🥉' : pos;
       const ch = CHARS.find(c => c.id === r.char);
-      const res = rk.cat === 'e' ? `♾️ ${fmtTime(+r.time || 0)}` : r.win ? `👑 ${fmtTime(+r.time || 0)}` : `⏱ ${fmtTime(+r.time || 0)}`;
+      const res = rk.cat === 'b' ? `👹 ${Math.floor((+r.score || 0) / 10000)} · ${fmtTime(+r.time || 0)}` : rk.cat === 'e' ? `♾️ ${fmtTime(+r.time || 0)}` : r.win ? `👑 ${fmtTime(+r.time || 0)}` : `⏱ ${fmtTime(+r.time || 0)}`;
       return `<div class="rkrow${r.uid === me ? ' me' : ''}${pos <= 3 ? ' top' : ''}"><span class="rkpos">${medal}</span>` +
         `<div class="rkname"><b>${esc(r.name || 'Jugador')}${r.uid === me ? ' (tú)' : ''}</b><small>${ch ? esc(ch.name) : ''}${r.coop ? ' · 👥' : ''} · Nv. ${+r.lvl || 1} · ☠ ${(+r.kills || 0).toLocaleString('es-ES')}</small></div>` +
         `<span class="rkres">${res}</span></div>`;

@@ -8,6 +8,8 @@
 function beginPlay() {
   showOnly(null);
   $('pauseBtn').classList.remove('hidden');
+  $('emoteBtn').classList.toggle('hidden', !G || !G.online);
+  $('emoteBar').classList.add('hidden');
   $('retryBtn').classList.remove('hidden');
   $('toast').classList.add('hidden');
   state = 'play';
@@ -18,7 +20,9 @@ function start() {
   Sound.init();
   newGame();
   beginPlay();
-  if (G.hard) toast('💀 Modo Hardcore: sin Renacer y enemigos mucho más duros. ¡Suerte!', true);
+  if (G.week) toast('🗓️ Reto semanal: ' + G.week.map(r => WEEK_RULES[r].icon + ' ' + WEEK_RULES[r].name).join(' · '), true);
+  else if (G.bossRush) toast(`👹 Modo Jefes: derrota a ${RUSH_BOSSES} jefes seguidos. ¡Elige tus primeras mejoras!`, true);
+  else if (G.hard) toast('💀 Modo Hardcore: sin Renacer y enemigos mucho más duros. ¡Suerte!', true);
   else if (G.coop) toast(isTouch ? (splitSide() ? 'J1: mitad izquierda · J2: mitad derecha' : 'J1: mitad de arriba · J2: mitad de abajo') : 'J1: WASD · J2: flechas (o un mando cada uno)', true);
   else if (isTouch) toast('Arrastra el dedo para moverte', true);
 }
@@ -39,6 +43,7 @@ function toMenu() {
   G = null; state = 'menu'; showCountdown(0);
   Sound.stopMusic(); Sound.resume();
   $('pauseBtn').classList.add('hidden');
+  $('emoteBtn').classList.add('hidden'); $('emoteBar').classList.add('hidden');
   $('retryBtn').classList.remove('hidden');
   $('toast').classList.add('hidden');
   openMenu();
@@ -107,7 +112,7 @@ function renderBuild() {
     return `<span class="bpips">${h}</span>`;
   };
   const stat = (ic, val, lb) => `<div class="bstat"><span class="bic">${ic}</span><b>${val}</b><small>${lb}</small></div>`;
-  let h = `<div class="bmap">🗺️ ${esc(G.map.name)}${G.coop ? ' · 👥 Cooperativo' : ''}${G.hard ? ' · 💀 Hardcore' : ''}</div>` +
+  let h = `<div class="bmap">🗺️ ${esc(G.map.name)}${G.coop ? ' · 👥 Cooperativo' : ''}${G.hard ? ' · 💀 Hardcore' : ''}${G.bossRush ? ` · 👹 Modo Jefes ${G.bossKills}/${RUSH_BOSSES}` : ''}${G.week ? ' · 🗓️ Reto semanal' : ''}</div>` +
     `<div class="bstats">${stat('⏱', fmtTime(G.time), 'Tiempo')}${stat('☠', G.kills, 'Bajas')}${stat('🪙', G.gold, 'Oro')}</div>`;
   for (const p of G.players) {
     if (p.gone) continue;

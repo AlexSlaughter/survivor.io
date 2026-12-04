@@ -904,6 +904,7 @@ function render(dt) {
     ctx.translate(-camX, -camY);
     drawGround();
     drawGroundFx();
+    drawEventGround();
     drawUltsGround();
     drawWeaponsWorld();
     drawGems();
@@ -915,11 +916,14 @@ function render(dt) {
     drawEffects();
     drawUlts();
     drawFx();
+    drawEventTop();
+    drawEmotes();
     if (qual() !== 'baja') drawAmbient(G.map);
     ctx.restore();
     drawMoonlight(v);
     drawMates(v);
     drawVignette(v);
+    drawEventArrow(v);
   }
   if (vs.length > 1) {
     ctx.fillStyle = 'rgba(8,8,20,.95)';

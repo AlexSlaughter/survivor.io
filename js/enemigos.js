@@ -20,7 +20,7 @@ function spawnEnemy(type, m = {}) {
   const hs = 1.25 * (1 + mins * 0.4 + mins * mins * 0.05) * map.hp * G.diffHp * endlessMul();
   const ds = (1 + mins * 0.1) * endlessMul();
   const e = {
-    x, y, type, r: t.r * (m.size || 1), hp: t.hp * hs * (m.hp || 1), speed: t.speed * map.speed * (m.speed || 1),
+    x, y, type, r: t.r * (m.size || 1), hp: t.hp * hs * (m.hp || 1), speed: t.speed * map.speed * (m.speed || 1) * (G.spdMul || 1),
     dmg: t.dmg * ds * (m.dmg || 1), xp: t.xp * (m.xp || 1), color: map.colors[type] || t.color,
     flash: 0, kx: 0, ky: 0, slow: 0, frz: 0, elite: !!m.elite, boss: false, wob: rand(0, TAU),
   };
@@ -50,7 +50,7 @@ function spawnBoss(b) {
   // habitual a esa altura de la partida (x0,9 si vais flojos, x1,5 normal, hasta x2,25 si vais sobrados).
   const lv = al.length ? al.reduce((s, p) => s + p.level, 0) / al.length : 1;
   const refLv = BOSS_REF_LVL[BOSSES.indexOf(b)] || 30;
-  const hp = b.hp * G.map.hp * G.diffBoss * 1.5 * Math.max(0.6, Math.min(1.5, lv / refLv)) * endlessMul();
+  const hp = b.hp * G.map.hp * G.diffBoss * 1.5 * Math.max(0.6, Math.min(1.5, lv / refLv)) * endlessMul() * (G.bossRush ? G.brMul : 1);
   const e = {
     x, y, type: 'boss', r: b.r, hp, maxHp: hp, speed: b.speed * G.map.speed, dmg: b.dmg, xp: 60, color: b.color,
     flash: 0, kx: 0, ky: 0, slow: 0, frz: 0, boss: true, final: b.final, name: b.name, shots: b.shots,
@@ -66,6 +66,7 @@ function spawnBoss(b) {
 
 function spawner(dt) {
   const t = G.time;
+  if (G.bossRush) { rushSpawner(); return; }
   if (G.bossIdx < BOSSES.length && t >= BOSSES[G.bossIdx].at) spawnBoss(BOSSES[G.bossIdx++]);
   // Sin Fin: después del Rey, un jefe cada 2 minutos (cada cuarto es otro Rey del Abismo).
   if (G.endless && G.bossIdx >= BOSSES.length) {
@@ -139,7 +140,7 @@ function updatePlayers(dt) {
       const r = G.remote[p.idx];
       if (r) { p.x = r.x; p.y = r.y; p.face = { x: r.fx, y: r.fy }; p.side = r.side; p.walk = r.walk; }
       p.inv -= dt; p.slowT = (p.slowT || 0) - dt; p.manaT = (p.manaT || 0) - dt;
-      if (p.stats.regen) p.hp = Math.min(p.maxHp, p.hp + p.stats.regen * dt);
+      if (p.stats.regen && !G.noHeal) p.hp = Math.min(p.maxHp, p.hp + p.stats.regen * dt);
       continue;
     }
     const { dx, dy } = inputDir(p.idx);
@@ -153,7 +154,7 @@ function updatePlayers(dt) {
       p.walk += dt * 10;
     }
     p.inv -= dt; p.slowT = (p.slowT || 0) - dt; p.manaT = (p.manaT || 0) - dt;
-    if (p.stats.regen) p.hp = Math.min(p.maxHp, p.hp + p.stats.regen * dt);
+    if (p.stats.regen && !G.noHeal) p.hp = Math.min(p.maxHp, p.hp + p.stats.regen * dt);
   }
   // Punto de referencia (para la mirada de los enemigos): el jugador de esta pantalla.
   G.cx = G.p.x; G.cy = G.p.y;
@@ -516,6 +517,7 @@ function update(dt) {
   buildGrid();
   updatePlayers(dt);
   spawner(dt);
+  updateEvent(dt);
   updateEnemies(dt);
   buildGrid();
   for (const p of G.players) {

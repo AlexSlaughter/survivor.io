@@ -74,7 +74,10 @@ function makePlayer(ch, idx, x, up = S.up, gear = null) {
 
 // `online` (solo el anfitrión): { map, chars, ups, names, vw, vh } acordados en la sala.
 function newGame(online) {
-  const map = mapById(online ? online.map : S.map), coop = !!online || S.mode === 'local';
+  // Reto semanal: mapa y reglas de la semana. Modo Jefes: solo jefes, uno detrás de otro.
+  const week = online ? online.week || null : sel.weekly ? weeklyInfo().rules : null;
+  const map = mapById(online ? online.map : week ? weeklyInfo().map.id : S.map), coop = !!online || S.mode === 'local';
+  const rush = !week && (online ? !!online.rush : !!S.bossRush);
   const chars = online ? online.chars : [S.char, S.char2], ups = online ? online.ups : [S.up, S.up];
   // En cooperativo local el equipo de la cuenta lo lleva J1; en online, cada uno el suyo.
   const gears = online ? online.gears : [myGear(), null];
@@ -95,9 +98,10 @@ function newGame(online) {
     eid: 0, netEvents: [], netT: 0,
     enemies: [], bullets: [], ebullets: [], gems: [], pickups: [], particles: [], texts: [], effects: [],
     ults: [], slowmo: 0, cutin: null,
-    hard: online ? !!online.hard : !!S.hard, dmgMul: 1,
+    hard: !week && (online ? !!online.hard : !!S.hard), dmgMul: 1,
+    bossRush: rush, brIdx: 0, brNext: 3, brMul: 1, week, spdMul: 1, coinMul: 1, noHeal: false, ev: null, evd: null,
     // Modo Sin Fin: tras el Rey del Abismo la partida sigue y cada vez es más difícil.
-    endless: online ? !!online.endless : !!S.endless, kingDown: false, nextEndBoss: 0, endBosses: 0,
+    endless: !week && !rush && (online ? !!online.endless : !!S.endless), kingDown: false, nextEndBoss: 0, endBosses: 0,
     killsBy: {}, 
   };
   if (G.hard) {
@@ -108,6 +112,9 @@ function newGame(online) {
   // Mapas de pesadilla: sus enemigos pegan más y salen más a menudo.
   G.dmgMul *= map.dmg || 1; G.diffRate *= map.rate || 1;
   for (const p of players) addWeapon(p, p.startWeapon, p.startWeaponLvl);
+  if (week) applyWeekRules(week);
+  // Modo Jefes: sin hordas no hay experiencia, así que se empieza con varias mejoras.
+  if (rush) for (const p of players) rushLevels(p, RUSH_START_LV);
 }
 
 const alive = () => G.players.filter(p => !p.down);
@@ -124,7 +131,7 @@ const hasWeapon = (p, id) => p.weapons.find(w => w.id === id);
 const addWeapon = (p, id, ilvl = 1) => p.weapons.push({ id, lvl: 1, t: 0.3, evolved: false, angle: 0, ilvl });
 function addPassive(p, id) { p.passives[id] = (p.passives[id] || 0) + 1; PASSIVES[id].apply(p); }
 const canEvolve = (p, w) => !w.evolved && w.lvl >= WMAX && !!p.passives[WEAPONS[w.id].evo];
-function heal(p, n) { p.hp = Math.min(p.maxHp, p.hp + n); addText(p.x, p.y - 24, '+' + n, '#6fffb0'); }
+function heal(p, n) { if (G.noHeal) return; p.hp = Math.min(p.maxHp, p.hp + n); addText(p.x, p.y - 24, '+' + n, '#6fffb0'); }
 const pname = p => `J${p.idx + 1}`;
 const ptag = p => (G.coop ? pname(p) + ': ' : '');
 
@@ -365,20 +372,21 @@ function kill(e) {
     // Trébol de la Suerte: el mejor del grupo multiplica las probabilidades de botín.
     const lk = 1 + Math.max(0, ...G.players.map(p => p.stats.luck || 0));
     const r = Math.random();
-    if (r < 0.010 * lk) G.pickups.push({ type: 'carne', x: e.x, y: e.y, t: 0 });
+    if (r < 0.010 * lk) { if (!G.noHeal) G.pickups.push({ type: 'carne', x: e.x, y: e.y, t: 0 }); }
     else if (r < 0.014 * lk) G.pickups.push({ type: 'iman', x: e.x, y: e.y, t: 0 });
     else if (r < 0.05 * lk) dropCoin(e.x, e.y);
   }
   // Colmillo Vampírico: cura a quien esté cerca.
   for (const p of G.players) {
     if (p.down || !p.stats.leech || dist2(p.x, p.y, e.x, e.y) > 450 * 450) continue;
-    if (Math.random() < p.stats.leech) p.hp = Math.min(p.maxHp, p.hp + 3);
+    if (!G.noHeal && Math.random() < p.stats.leech) p.hp = Math.min(p.maxHp, p.hp + 3);
   }
   if (e.boss) {
     // Si quedaba otro jefe vivo, su barra sigue en pantalla.
     if (G.boss === e) G.boss = G.enemies.find(o => o.boss && !o.dead) || null;
     G.shake = 14; G.bossKills++;
-    if (e.final && !G.endless) endGame(true);
+    if (G.bossRush) onRushKill();
+    else if (e.final && !G.endless) endGame(true);
     else if (e.final && !G.kingDown) {
       // Sin Fin: la victoria ya está asegurada, pero la horda sigue.
       G.kingDown = true;
@@ -394,10 +402,10 @@ function kill(e) {
 function dropCoin(x, y) {
   if (G.coins >= 120) {
     const c = G.pickups.find(k => k.type === 'moneda' && !k.dead);
-    if (c) { c.v++; return; }
+    if (c) { c.v += G.coinMul || 1; return; }
   }
   G.coins++;
-  G.pickups.push({ type: 'moneda', x, y, t: 0, mag: false, sp: 0, v: 1 });
+  G.pickups.push({ type: 'moneda', x, y, t: 0, mag: false, sp: 0, v: G.coinMul || 1 });
 }
 
 function dropGem(x, y, v) {
@@ -456,7 +464,7 @@ function damagePlayer(p, d) {
   sfx('hurt', 0.15);
   if (p.hp > 0) return;
   if (p.revives > 0) {
-    p.revives--;
+    p.revives--; p.revUsed = true;
     p.hp = p.maxHp * 0.5; p.inv = 2.5;
     query(p.x, p.y, 260, e => { if (!e.boss) hurt(e, 99999, 0, 0, 0, true); });
     for (const b of G.ebullets) b.dead = true;

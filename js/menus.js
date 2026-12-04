@@ -262,6 +262,7 @@ const W_STATE = { list: [], idx: 0, raf: 0, drag: null, moved: false };
 
 function openWorlds() {
   refreshGold();
+  sel.weekly = false;
   const list = W_STATE.list = worldOrder();
   const track = $('wTrack');
   track.innerHTML = '';
@@ -278,6 +279,8 @@ function openWorlds() {
     sl.appendChild(c);
     sl.insertAdjacentHTML('beforeend',
       `<span class="wnum">${i + 1}</span>` +
+      `<span class="wstars">${[0, 1, 2].map(k => ((S.stars || {})[m.id] || 0) >> k & 1 ? '<i class="on">★</i>' : '<i>★</i>').join('')}</span>` +
+      '<span class="wgift">🎁</span>' +
       (open ? (S.wins[m.id] ? `<span class="wcrown">👑${(S.hwins || {})[m.id] ? '💀' : ''}</span>` : '') : '<span class="wlock">🔒</span>'));
     track.appendChild(sl);
   });
@@ -318,7 +321,9 @@ function renderWorldInfo() {
   const i = W_STATE.idx, m = W_STATE.list[i];
   if (!m) return;
   const open = mapUnlocked(m);
-  [...$('wTrack').children].forEach((sl, j) => sl.classList.toggle('cur', j === i));
+  [...$('wTrack').children].forEach((sl, j) => { sl.classList.toggle('cur', j === i); sl.classList.toggle('gift', !!starPending(W_STATE.list[j])); });
+  $('wStarsTot').textContent = `⭐ ${totalStars()}/${MAPS.length * 3}`;
+  $('wDaily').innerHTML = dailyHtml();
   [...$('wDots').children].forEach((d, j) => d.classList.toggle('on', j === i));
   $('wPrev').disabled = i === 0;
   $('wNext').disabled = i === W_STATE.list.length - 1;
@@ -344,6 +349,7 @@ function renderWorldInfo() {
     (nm ? `<span class="mchip dm" title="Daño de los enemigos">⚔ ${pct(m.dmg)}</span>` : '') +
     (nm && (m.rate || 1) > 1 ? `<span class="mchip rt" title="Cantidad de enemigos">👾 ${pct(m.rate)}</span>` : '') +
     `<span class="mchip gd">🪙 ×${m.gold}</span></div>` +
+    (open ? starRowsHtml(m) : '') +
     (open
       ? `<div class="wbest">${best ? `⏱ Mejor: <b>${fmtTime(best)}</b>${S.wins[m.id] ? ' · 👑 Superado' : ''}${(S.hwins || {})[m.id] ? ' · 💀' : ''}` : '✨ ¡Nuevo! Sin jugar'}</div>`
       : `<div class="wbest lockreq">🔒 Sobrevive <b>${fmtTime(m.unlock.time)}</b> en ${esc(mapById(m.unlock.map).name)}</div>`);
@@ -429,6 +435,22 @@ function renderSelect() {
     : 'Actívalo para seguir jugando después del Rey del Abismo.') +
     ((S.st || {}).endBest ? ` Tu récord: <b>${fmtTime(S.st.endBest)}</b>.` : '') +
     (mode === 'online' ? ' En online lo decide quien crea la sala.' : '');
+  // Modo Jefes (no se juntan con Sin Fin) y reto semanal (sus reglas sustituyen a los modos).
+  const rb = $('rushBtn'), wk = sel.weekly;
+  rb.classList.toggle('on', !!S.bossRush);
+  rb.setAttribute('aria-pressed', !!S.bossRush);
+  rb.innerHTML = `<span class="hk">👹</span><span class="ht"><b>Modo Jefes</b><small>${S.bossRush ? 'ACTIVADO' : 'desactivado'}</small></span><span class="sw" aria-hidden="true"><i></i></span>`;
+  $('rushInfo').innerHTML = (S.bossRush
+    ? `Sin hordas: ${RUSH_BOSSES} jefes seguidos (la segunda vuelta, más dura). Empiezas con ${RUSH_START_LV} mejoras y ganas ${RUSH_LV_PER_BOSS} con cada jefe. Tiene su propia clasificación.`
+    : 'Actívalo para enfrentarte solo a jefes, uno detrás de otro.') + (mode === 'online' ? ' En online lo decide quien crea la sala.' : '');
+  if (S.bossRush && S.endless) { S.endless = false; }
+  for (const id of ['hardBtn', 'endlessBtn', 'rushBtn']) $(id).closest('.hardRow').classList.toggle('hidden', wk);
+  $('mapChip').classList.toggle('hidden', wk);
+  $('weekBanner').classList.toggle('hidden', !wk);
+  if (wk) {
+    const w = weeklyInfo();
+    $('weekBanner').innerHTML = `<b>🗓️ Reto semanal · ${w.map.emoji} ${esc(w.map.name)}</b><span>${w.rules.map(r => `${WEEK_RULES[r].icon} ${WEEK_RULES[r].name}`).join(' · ')}</span>`;
+  }
   renderEqNote();
   renderCharGrid('chars', 'char');
   if (mode === 'local') renderCharGrid('chars2', 'char2');
@@ -841,7 +863,7 @@ function closeNotice() {
   try { localStorage.removeItem(NOTICE_KEY); } catch (err) { /* nada */ }
 }
 
-function openMenu() { refreshGold(); syncToggles(); updateBest(); renderAccount(); updateQuestsBadge(); showOnly('menu'); pullCloud(false); }
+function openMenu() { refreshGold(); syncToggles(); updateBest(); renderAccount(); updateQuestsBadge(); showOnly('menu'); pullCloud(false); maybeCalendar(); }
 
 // ---------- Pantalla de cuenta ----------
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
