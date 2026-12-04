@@ -86,6 +86,45 @@ function legacyRefund(o) {
   return { gold, names };
 }
 
+// Reajuste único al cambiar los precios (diciembre de 2026): lo gastado en la tienda y en mejorar
+// objetos con los precios antiguos se vuelve a «comprar» con los nuevos. Se dejan los niveles que
+// alcanzan con ese oro y lo que sobra se devuelve. Los personajes comprados se conservan.
+const OLD_SHOP_COST = { poder: 60, vida: 50, armadura: 120, agilidad: 50, recarga: 80, magnetismo: 40, sabiduria: 70, codicia: 60, vision: 400, renacer: 500 };
+const newShopCost = (it, l) => Math.round(it.cost * 1.8 ** l / 10) * 10;
+const newUpCost = (it, l) => Math.round(RARITY[it.rarity].price * 0.4 * l ** 1.5 / 10) * 10;
+// Con `spent` de oro, desde el nivel `from`: hasta qué nivel llega (sin pasar de `max`) y cuánto sobra.
+function rebuy(spent, from, max, cost) {
+  let l = from;
+  while (l < max && cost(l) <= spent) { spent -= cost(l); l++; }
+  return { l, left: spent };
+}
+function econRebalance(d) {
+  let gold = 0;
+  const names = [];
+  for (const it of SHOP) {
+    const lvl = d.up[it.id] || 0;
+    if (!lvl) continue;
+    let spent = 0;
+    for (let l = 0; l < lvl; l++) spent += Math.round(OLD_SHOP_COST[it.id] * (1 + l * 0.75));
+    const r = rebuy(spent, 0, it.max, l => newShopCost(it, l));
+    gold += r.left;
+    if (r.l) d.up[it.id] = r.l; else delete d.up[it.id];
+    if (r.l !== lvl) names.push(`${it.icon} ${it.name} ${lvl}→${r.l}`);
+  }
+  for (const it of ITEMS) {
+    const lvl = d.items[it.id] || 0;
+    if (lvl <= 1) continue;
+    const price = LEGACY_PRICE[it.rarity];
+    let spent = 0;
+    for (let k = 1; k < lvl; k++) spent += Math.round(price * 0.4 * k);
+    const r = rebuy(spent, 1, ITEM_MAX, l => newUpCost(it, l));
+    gold += r.left;
+    d.items[it.id] = r.l;
+    if (r.l !== lvl) names.push(`${it.icon} ${it.name} Nv. ${lvl}→${r.l}`);
+  }
+  return { gold, names };
+}
+
 // ---------- Progreso: estadísticas de por vida, bestiario, logros y misiones ----------
 // Contadores que se suman partida a partida y récords (se guarda el mejor).
 // `cw_<personaje>`: victorias con ese personaje; `chests`: cofres abiertos en la ruleta.
@@ -143,7 +182,7 @@ function sanitizeCfg(c) {
   if (QUALITY.includes(c.q)) d.q = c.q;
   return d;
 }
-const defaultSave = () => ({ gold: 0, up: {}, chars: ['marc'], char: 'marc', map: 'bosque', best: {}, wins: {}, sfx: true, music: true, t: 0, mode: 'solo', char2: 'marc', items: {}, equip: {}, comp1: true, hard: false, endless: false, chests: {}, hwins: {}, cfg: defaultCfg(),
+const defaultSave = () => ({ gold: 0, up: {}, chars: ['marc'], char: 'marc', map: 'bosque', best: {}, wins: {}, sfx: true, music: true, t: 0, mode: 'solo', char2: 'marc', items: {}, equip: {}, comp1: true, eco2: true, hard: false, endless: false, chests: {}, hwins: {}, cfg: defaultCfg(),
   st: {}, bk: {}, ach: {}, mis: { day: null, week: null } });
 function loadSave() {
   let s = null;
@@ -204,6 +243,15 @@ function sanitize(o) {
     if (c.gold > 0) { d.gold += c.gold; d.compNote = c; }
   }
   d.comp1 = true;
+  // Guardados de antes del reajuste de precios: se adaptan una sola vez.
+  if (!o.eco2) {
+    const e = econRebalance(d);
+    if (e.gold > 0 || e.names.length) {
+      d.gold += e.gold;
+      d.compNote = d.compNote ? { gold: d.compNote.gold + e.gold, names: d.compNote.names, eco: e } : { gold: e.gold, names: [], eco: e };
+    }
+  }
+  d.eco2 = true;
   return d;
 }
 

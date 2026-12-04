@@ -238,7 +238,7 @@ Para cuando tienes las mejoras al máximo. Además de más vida, sus enemigos **
 
 Al terminar cada partida ganas oro: las monedas recogidas, más un extra por tiempo y por jefes derrotados, multiplicado por el mapa. En la **tienda** compras mejoras permanentes: Poder, Vitalidad, Armadura, Agilidad, Celeridad, Magnetismo, Sabiduría (experiencia), Codicia (oro), **Visión** (una cuarta opción al subir de nivel) y **Renacer** (revives una vez por partida). El progreso se guarda en el navegador.
 
-**Equilibrio económico:** cada nivel de la tienda cuesta un 80% más que el anterior, y mejorar objetos sale cada vez más caro (del Nv. 4 al 5 cuesta casi tres veces el precio de su rareza). Los extras de oro (Codicia, objetos y personaje) como mucho **doblan** lo que ganas en una partida. Completar la tienda cuesta unos 28.500 de oro, y llevar todo el equipo al máximo bastante más: es un objetivo a largo plazo.
+**Equilibrio económico:** cada nivel de la tienda cuesta un 80% más que el anterior, y mejorar objetos sale cada vez más caro (del Nv. 4 al 5 cuesta casi tres veces el precio de su rareza). Los extras de oro (Codicia, objetos y personaje) como mucho **doblan** lo que ganas en una partida. Completar la tienda cuesta unos 28.500 de oro, y llevar todo el equipo al máximo bastante más: es un objetivo a largo plazo. Las partidas guardadas de antes de este cambio se ajustan una vez: lo que se gastó en la tienda y en mejorar objetos con los precios antiguos se vuelve a pagar con los nuevos, se quedan los niveles que alcancen y el oro que sobre se devuelve (los personajes comprados se conservan). Un aviso en el menú lo explica.
 
 ### Cuentas y guardado del progreso
 
