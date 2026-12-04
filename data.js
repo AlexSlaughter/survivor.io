@@ -190,6 +190,109 @@ window.HN_DATA = {
       summon: { range: 290, cd: 7, n: 2, type: 'arana' } },
   },
 
+  // Logros: `stat` es la estadística que se mide (ver statValue en js/progreso.js) y `goal`, la meta.
+  // Recompensa: `g` (oro) o `c` (un cofre, que se abre en Equipo → Cofres).
+  ACHIEVEMENTS: [
+    { id: 'kills1',   icon: '🗡️', name: 'Primeros pasos',      desc: 'Derrota 100 enemigos',                     stat: 'kills',   goal: 100,    rw: { g: 50 } },
+    { id: 'kills2',   icon: '⚔️', name: 'Matahordas',          desc: 'Derrota 5.000 enemigos',                   stat: 'kills',   goal: 5000,   rw: { g: 300 } },
+    { id: 'kills3',   icon: '☠️', name: 'Exterminador',        desc: 'Derrota 50.000 enemigos',                  stat: 'kills',   goal: 50000,  rw: { c: 'plata' } },
+    { id: 'kills4',   icon: '🌋', name: 'Leyenda de la horda',  desc: 'Derrota 250.000 enemigos',                 stat: 'kills',   goal: 250000, rw: { c: 'oro' } },
+    { id: 'boss1',    icon: '🎯', name: 'Cazajefes',           desc: 'Derrota 10 jefes',                         stat: 'boss',    goal: 10,     rw: { g: 200 } },
+    { id: 'boss2',    icon: '👹', name: 'Azote de los jefes',  desc: 'Derrota 75 jefes',                         stat: 'boss',    goal: 75,     rw: { c: 'oro' } },
+    { id: 'win1',     icon: '👑', name: 'Primera victoria',    desc: 'Derrota al Rey del Abismo',                stat: 'wins',    goal: 1,      rw: { c: 'madera' } },
+    { id: 'win2',     icon: '🏰', name: 'Veterano',            desc: 'Gana 15 partidas',                         stat: 'wins',    goal: 15,     rw: { c: 'plata' } },
+    { id: 'runs1',    icon: '🔁', name: 'Constante',           desc: 'Juega 25 partidas',                        stat: 'runs',    goal: 25,     rw: { g: 250 } },
+    { id: 'evo1',     icon: '✨', name: 'Alquimista',          desc: 'Evoluciona un arma',                       stat: 'evos',    goal: 1,      rw: { g: 100 } },
+    { id: 'evo3',     icon: '🌟', name: 'Triple evolución',    desc: 'Evoluciona 3 armas en una misma partida',  stat: 'evoRun',  goal: 3,      rw: { c: 'plata' } },
+    { id: 'nohit',    icon: '🫥', name: 'Intocable',           desc: 'Aguanta 3 minutos sin recibir ningún golpe', stat: 'noHit', goal: 180,    rw: { g: 300 }, time: true },
+    { id: 'lvl50',    icon: '📈', name: 'Nivel 50',            desc: 'Llega al nivel 50 en una partida',         stat: 'lvl',     goal: 50,     rw: { g: 300 } },
+    { id: 'gold',     icon: '💰', name: 'Rico',                desc: 'Gana 10.000 de oro en total',              stat: 'gold',    goal: 10000,  rw: { c: 'plata' } },
+    { id: 'hard1',    icon: '💀', name: 'Sin miedo',           desc: 'Gana una partida en Hardcore',             stat: 'hwins',   goal: 1,      rw: { c: 'oro' } },
+    { id: 'maps5',    icon: '🧭', name: 'Trotamundos',         desc: 'Gana en 5 mapas distintos',                stat: 'mapsWon', goal: 5,      rw: { c: 'plata' } },
+    { id: 'mapsAll',  icon: '🗺️', name: 'Conquistador',        desc: 'Gana en todos los mapas',                  stat: 'mapsWon', goal: 'maps', rw: { c: 'oro' } },
+    { id: 'chars',    icon: '🎭', name: 'Coleccionista',       desc: 'Desbloquea todos los personajes',          stat: 'chars',   goal: 'chars', rw: { g: 500 } },
+    { id: 'legend',   icon: '🔶', name: 'Legendario',          desc: 'Consigue un objeto legendario',            stat: 'legend',  goal: 1,      rw: { g: 300 } },
+    { id: 'endless1', icon: '♾️', name: 'Incansable',          desc: 'Sin Fin: aguanta 15:00',                   stat: 'endBest', goal: 900,    rw: { c: 'plata' }, time: true },
+    { id: 'endless2', icon: '🌌', name: 'Eterno',              desc: 'Sin Fin: aguanta 20:00',                   stat: 'endBest', goal: 1200,   rw: { c: 'oro' }, time: true },
+    { id: 'coop1',    icon: '🤝', name: 'Trabajo en equipo',   desc: 'Gana una partida en cooperativo',          stat: 'coopWins', goal: 1,     rw: { c: 'madera' } },
+    { id: 'bestiary', icon: '📖', name: 'Naturalista',         desc: 'Descubre todo el bestiario',               stat: 'bestiary', goal: 'bestiary', rw: { g: 400 } },
+    { id: 'mis20',    icon: '🎯', name: 'Disciplinado',        desc: 'Completa 20 misiones',                     stat: 'mis',     goal: 20,     rw: { c: 'oro' } },
+    // Más metas de los mismos contadores.
+    { id: 'kills0',   icon: '🔪', name: 'Cazador',             desc: 'Derrota 1.000 enemigos',                   stat: 'kills',   goal: 1000,   rw: { g: 150 } },
+    { id: 'boss3',    icon: '🐲', name: 'Matadragones',        desc: 'Derrota 250 jefes',                        stat: 'boss',    goal: 250,    rw: { c: 'oro' } },
+    { id: 'king25',   icon: '🫅', name: 'Regicida',            desc: 'Derrota 25 veces al Rey del Abismo',       stat: 'bk:boss3', goal: 25,   rw: { c: 'oro' } },
+    { id: 'win3',     icon: '🏆', name: 'Campeón',             desc: 'Gana 50 partidas',                         stat: 'wins',    goal: 50,     rw: { c: 'oro' } },
+    { id: 'runs2',    icon: '♻️', name: 'Trasnochador', desc: 'Juega 100 partidas',                  stat: 'runs',    goal: 100,    rw: { c: 'plata' } },
+    { id: 'evo2',     icon: '🔮', name: 'Gran alquimista',     desc: 'Evoluciona 25 armas',                      stat: 'evos',    goal: 25,     rw: { c: 'plata' } },
+    { id: 'evo4',     icon: '⚗️', name: 'Maestro alquimista',  desc: 'Evoluciona 100 armas',                     stat: 'evos',    goal: 100,    rw: { c: 'oro' } },
+    { id: 'lvl75',    icon: '🚀', name: 'Nivel 75',            desc: 'Llega al nivel 75 en una partida',         stat: 'lvl',     goal: 75,     rw: { c: 'plata' } },
+    { id: 'nohit2',   icon: '👻', name: 'Fantasma',            desc: 'Aguanta 5 minutos sin recibir ningún golpe', stat: 'noHit', goal: 300,    rw: { c: 'oro' }, time: true },
+    { id: 'gold2',    icon: '💎', name: 'Millonario',          desc: 'Gana 50.000 de oro en total',              stat: 'gold',    goal: 50000,  rw: { c: 'oro' } },
+    { id: 'gold3',    icon: '🏦', name: 'Banquero',            desc: 'Gana 250.000 de oro en total',             stat: 'gold',    goal: 250000, rw: { c: 'oro' } },
+    { id: 'hard2',    icon: '🩸', name: 'Corazón de hierro',   desc: 'Gana 5 partidas en Hardcore',              stat: 'hwins',   goal: 5,      rw: { c: 'oro' } },
+    { id: 'endless3', icon: '🌠', name: 'Inmortal',            desc: 'Sin Fin: aguanta 30:00',                   stat: 'endBest', goal: 1800,   rw: { c: 'oro' }, time: true },
+    { id: 'coop2',    icon: '🫂', name: 'Inseparables',        desc: 'Gana 5 partidas en cooperativo',           stat: 'coopWins', goal: 5,     rw: { c: 'plata' } },
+    { id: 'mis50',    icon: '📋', name: 'Cumplidor',           desc: 'Completa 50 misiones',                     stat: 'mis',     goal: 50,     rw: { c: 'oro' } },
+    { id: 'time1',    icon: '⏳', name: 'Una hora en la noche', desc: 'Juega 1 hora en total',                   stat: 'time',    goal: 3600,   rw: { g: 200 }, time: true },
+    { id: 'time2',    icon: '🌙', name: 'Noctámbulo',          desc: 'Juega 10 horas en total',                  stat: 'time',    goal: 36000,  rw: { c: 'oro' }, time: true },
+    // Enemigos concretos (bajas de por vida, las del bestiario).
+    { id: 'slimes',   icon: '🟢', name: 'Limpiababosas',       desc: 'Derrota 5.000 babosas',                    stat: 'bk:slime',      goal: 5000, rw: { g: 300 } },
+    { id: 'bats',     icon: '🦇', name: 'Espantamurciélagos',  desc: 'Derrota 2.000 murciélagos',                stat: 'bk:murcielago', goal: 2000, rw: { g: 300 } },
+    { id: 'pumpkins', icon: '🎃', name: 'Noche de difuntos',   desc: 'Derrota 1.000 calabazas',                  stat: 'bk:calabaza',   goal: 1000, rw: { g: 300 } },
+    { id: 'golems',   icon: '🗿', name: 'Picapedrero',         desc: 'Derrota 500 gólems',                       stat: 'bk:golem',      goal: 500,  rw: { c: 'plata' } },
+    { id: 'summoner', icon: '🧙', name: 'Sin invocaciones',    desc: 'Derrota 300 invocadores',                  stat: 'bk:invocador',  goal: 300,  rw: { c: 'plata' } },
+    // Equipo y tienda.
+    { id: 'items10',  icon: '🎒', name: 'Bien equipado',       desc: 'Consigue 10 objetos distintos',            stat: 'items',   goal: 10,     rw: { g: 300 } },
+    { id: 'items30',  icon: '🧳', name: 'Coleccionista de objetos', desc: 'Consigue 30 objetos distintos',       stat: 'items',   goal: 30,     rw: { c: 'oro' } },
+    { id: 'itemMax',  icon: '🔨', name: 'Herrero',             desc: 'Mejora un objeto hasta el nivel 5',        stat: 'itemMax', goal: 1,      rw: { g: 300 } },
+    { id: 'fullSet',  icon: '🛡️', name: 'De punta en blanco',  desc: 'Lleva puestos los 5 huecos de equipo',     stat: 'fullSet', goal: 5,      rw: { g: 200 } },
+    { id: 'legend3',  icon: '🌟', name: 'Tesoro legendario',   desc: 'Consigue 3 objetos legendarios',           stat: 'legend',  goal: 3,      rw: { c: 'oro' } },
+    { id: 'shopMax',  icon: '🛒', name: 'Cliente fiel',        desc: 'Compra todas las mejoras de la tienda al máximo', stat: 'shopMax', goal: 'shop', rw: { c: 'oro' } },
+    { id: 'chests25', icon: '🎰', name: 'Buscador de tesoros', desc: 'Abre 25 cofres en la ruleta',              stat: 'chests',  goal: 25,     rw: { c: 'plata' } },
+  ],
+
+  // Misiones: cada día salen 3 diarias y cada semana 3 semanales, elegidas al azar entre estas.
+  // `ns` son las metas posibles y `rw` la recompensa de cada una (oro `g` o cofre `c`).
+  MISSIONS: {
+    day: [
+      { t: 'kills', ns: [300, 500, 800], rw: [{ g: 60 }, { g: 90 }, { g: 120 }] },
+      { t: 'boss',  ns: [1, 2],          rw: [{ g: 80 }, { g: 140 }] },
+      { t: 'runs',  ns: [2, 3],          rw: [{ g: 60 }, { g: 90 }] },
+      { t: 'surv',  ns: [3, 5],          rw: [{ g: 70 }, { g: 110 }] },
+      { t: 'map',   ns: [1],             rw: [{ g: 90 }] },
+      { t: 'level', ns: [15, 25],        rw: [{ g: 70 }, { g: 110 }] },
+      { t: 'evo',   ns: [1],             rw: [{ g: 100 }] },
+      { t: 'gold',  ns: [150, 300],      rw: [{ g: 70 }, { g: 120 }] },
+    ],
+    week: [
+      { t: 'kills', ns: [5000],  rw: [{ c: 'plata' }] },
+      { t: 'boss',  ns: [10],    rw: [{ c: 'madera' }] },
+      { t: 'wins',  ns: [2],     rw: [{ c: 'plata' }] },
+      { t: 'runs',  ns: [12],    rw: [{ g: 300 }] },
+      { t: 'evo',   ns: [6],     rw: [{ c: 'madera' }] },
+      { t: 'hard',  ns: [5],     rw: [{ c: 'plata' }] },
+    ],
+  },
+
+  // Bestiario: ficha de cada enemigo y jefe (se descubre al derrotarlo por primera vez).
+  BESTIARY: [
+    { id: 'slime',      name: 'Babosa',             tags: ['Cuerpo a cuerpo'], desc: 'Lenta y blandita, pero nunca viene sola. Es la primera en llegar y la última en irse.' },
+    { id: 'murcielago', name: 'Murciélago',         tags: ['Rápido', 'Enjambres'], desc: 'Muy rápido y frágil. Cada 45 segundos llega un enjambre que te rodea.' },
+    { id: 'escupidor',  name: 'Escupidor',          tags: ['A distancia'], desc: 'Se queda lejos y escupe bolas de ácido. Se pueden esquivar si no te quedas quieto.' },
+    { id: 'arana',      name: 'Araña',              tags: ['Rápida', 'Zigzag'], desc: 'Corre en zigzag para que cueste apuntarle, pero cae de un solo golpe.' },
+    { id: 'espectro',   name: 'Espectro',           tags: ['Enjambres'], desc: 'Un alma en pena más dura que la babosa. A partir del minuto 4, los enjambres son de espectros.' },
+    { id: 'lobo',       name: 'Lobo',               tags: ['Embiste'], desc: 'Se para, brilla en rojo y embiste en línea recta. Apártate de su camino.' },
+    { id: 'calabaza',   name: 'Calabaza',           tags: ['Explota'], desc: 'Corre hacia ti, parpadea y explota. Aléjate antes de que estalle.' },
+    { id: 'bruto',      name: 'Bruto',              tags: ['Resistente', 'Élite'], desc: 'Grande y duro. Hasta el minuto 6, los élites que sueltan cofre son brutos.' },
+    { id: 'brujo',      name: 'Brujo',              tags: ['A distancia'], desc: 'Lanza dos proyectiles mágicos a la vez desde lejos.' },
+    { id: 'golem',      name: 'Gólem',              tags: ['Muy resistente', 'Élite'], desc: 'Lento y enorme; casi no se le puede empujar. Desde el minuto 6 los élites son gólems.' },
+    { id: 'invocador',  name: 'Invocador',          tags: ['Invoca'], desc: 'Se queda lejos y crea arañas sin parar. Ve a por él cuanto antes.' },
+    { id: 'boss0', boss: true, name: 'Reina Araña',         tags: ['Jefe', '2:30'], desc: 'Invoca crías y lanza telarañas que te ralentizan.' },
+    { id: 'boss1', boss: true, name: 'Coloso de Obsidiana', tags: ['Jefe', '5:00'], desc: 'Dispara anillos de cristales. A media vida se enfurece y dispara más.' },
+    { id: 'boss2', boss: true, name: 'Dragón de Hueso',     tags: ['Jefe', '7:30'], desc: 'Avisa con una línea roja antes de embestir y escupe fuego en abanico.' },
+    { id: 'boss3', boss: true, name: 'Rey del Abismo',      tags: ['Jefe final', '10:00'], desc: 'Anillos de proyectiles y ráfagas dirigidas. Derrótalo para ganar la partida.' },
+  ],
+
   // Qué enemigos aparecen y desde qué segundo (con su peso en el sorteo).
   SPAWNS: [
     ['slime', 0, 3], ['murcielago', 40, 2], ['escupidor', 70, 1], ['arana', 95, 2], ['espectro', 130, 2],
@@ -454,3 +557,13 @@ window.HN_DATA = {
     { id: 'renacer',     name: 'Renacer',    icon: '🕊️', desc: 'Revive una vez por partida',   max: 1, cost: 500 },
   ],
 };
+
+// Un logro por cada mapa (ganar en él) y por cada personaje (ganar con él).
+(D => {
+  for (const m of D.MAPS) {
+    D.ACHIEVEMENTS.push({ id: 'map_' + m.id, icon: m.emoji, name: 'Señor de ' + m.name, desc: `Gana una partida en ${m.name}`, stat: 'win:' + m.id, goal: 1, rw: { g: Math.round(150 * m.gold / 50) * 50 } });
+  }
+  for (const c of D.CHARS) {
+    D.ACHIEVEMENTS.push({ id: 'char_' + c.id, icon: c.ult.icon, name: `${c.name}, ${c.title}`, desc: `Gana una partida con ${c.name}`, stat: 'cw_' + c.id, goal: 1, rw: { c: 'madera' } });
+  }
+})(window.HN_DATA);

@@ -4,6 +4,8 @@ window.Sound = (() => {
   let ac = null, master, sfxBus, musBus, noiseBuf;
   let sfxOn = true, musOn = true;
   const SFX_VOL = 0.5, MUS_VOL = 0.2;
+  // Volumen elegido en Ajustes (0 a 1), que multiplica el volumen base de cada canal.
+  let sfxV = 1, musV = 1;
   const last = {};
 
   function init() {
@@ -14,8 +16,8 @@ window.Sound = (() => {
       const comp = ac.createDynamicsCompressor();
       comp.connect(ac.destination);
       master = ac.createGain(); master.gain.value = 0.8; master.connect(comp);
-      sfxBus = ac.createGain(); sfxBus.gain.value = sfxOn ? SFX_VOL : 0; sfxBus.connect(master);
-      musBus = ac.createGain(); musBus.gain.value = musOn ? MUS_VOL : 0; musBus.connect(master);
+      sfxBus = ac.createGain(); sfxBus.gain.value = sfxOn ? SFX_VOL * sfxV : 0; sfxBus.connect(master);
+      musBus = ac.createGain(); musBus.gain.value = musOn ? MUS_VOL * musV : 0; musBus.connect(master);
       noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
       const d = noiseBuf.getChannelData(0);
       for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -128,8 +130,13 @@ window.Sound = (() => {
     setMode(m) { mode = m; },
     suspend() { if (ac && ac.state === 'running') ac.suspend(); },
     resume() { if (ac && ac.state === 'suspended') ac.resume(); },
-    setSfx(on) { sfxOn = on; if (sfxBus) sfxBus.gain.value = on ? SFX_VOL : 0; },
-    setMusic(on) { musOn = on; if (musBus) musBus.gain.value = on ? MUS_VOL : 0; },
+    setSfx(on) { sfxOn = on; if (sfxBus) sfxBus.gain.value = on ? SFX_VOL * sfxV : 0; },
+    setMusic(on) { musOn = on; if (musBus) musBus.gain.value = on ? MUS_VOL * musV : 0; },
+    setVolumes(fx, mus) {
+      sfxV = Math.max(0, Math.min(1, fx)); musV = Math.max(0, Math.min(1, mus));
+      if (sfxBus) sfxBus.gain.value = sfxOn ? SFX_VOL * sfxV : 0;
+      if (musBus) musBus.gain.value = musOn ? MUS_VOL * musV : 0;
+    },
     get sfx() { return sfxOn; },
     get music() { return musOn; },
   };

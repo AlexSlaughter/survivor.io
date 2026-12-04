@@ -157,6 +157,53 @@ En la pantalla de selección, pulsa **💀 Hardcore** para activarlo (en online 
 - Recompensa: **oro ×2,5** (se multiplica con el del mapa), un 35% de **🎁 Cofre de Plata** por cada jefe y, al ganar, un **👑 Cofre Legendario** (100% legendario), que no se puede comprar.
 - Los mapas ganados en Hardcore muestran 💀.
 
+### ♾️ Modo Sin Fin
+
+En la pantalla de selección, pulsa **♾️ Modo Sin Fin** (en online lo decide quien crea la sala). Se puede combinar con el Hardcore.
+
+- Al derrotar al **Rey del Abismo**, la partida **no termina**: la victoria ya cuenta y la horda sigue.
+- Desde el minuto 10, los enemigos y los jefes ganan un **15% de vida y de daño por minuto**, y sale un **jefe cada 2 minutos** (cada cuarto, otro Rey del Abismo).
+- El oro sigue sumando por tiempo y por jefes (como mucho 8 jefes cuentan para los cofres).
+- En pausa, **🏳️ Terminar (victoria)** acaba la partida guardando el resultado.
+- Se guarda tu **récord de supervivencia**, y tiene su propia tabla en la clasificación.
+
+### 🎯 Retos: misiones y logros
+
+En el menú, **🎯 Retos** (con un número rojo cuando hay recompensas por recoger):
+
+- **📅 Misiones diarias**: 3 cada día (derrota enemigos o jefes, juega partidas, aguanta unos minutos, juega en un mapa, llega a un nivel, evoluciona armas o gana oro). Dan oro.
+- **🗓️ Misiones semanales**: 3 cada semana (empiezan el lunes) y son más largas. Dan cofres u oro.
+- **🏆 Logros**: 70, con barra de progreso: bajas, jefes, victorias, partidas, evoluciones, nivel, oro, Hardcore, Sin Fin, cooperativo, tiempo jugado, equipo y tienda, bajas de cada tipo de enemigo, ganar en cada mapa y con cada personaje, y más. Dan oro o cofres.
+- Las misiones y los logros se completan solos al jugar; la recompensa se recoge con **Recoger**. Los cofres van a *Equipo → Cofres*.
+- Las misiones salen de la fecha: el mismo día tocan las mismas en todos tus dispositivos.
+
+### 🏅 Clasificación
+
+Con la sesión iniciada, al terminar cada partida se guarda tu **mejor marca** en la tabla de ese mapa (normal, 💀 Hardcore o ♾️ Sin Fin; también en cooperativo). En el menú, **🏅 Clasificación** muestra los 50 mejores o solo **a ti y a tus amigos**.
+
+- **Normal y Hardcore:** ganar va siempre por delante (cuanto antes derrotes al Rey, mejor) y, si no ganas, cuenta el tiempo que aguantas.
+- **Sin Fin:** cuenta el tiempo que aguantas.
+- Necesita las reglas nuevas de **`firestore.rules`** (ver *Configurar el inicio de sesión*).
+
+### 📖 Bestiario
+
+En el menú, **📖 Bestiario**: los 11 enemigos y 4 jefes. Cada uno se descubre al derrotarlo por primera vez y muestra su dibujo, cómo ataca y cuántos has derrotado en total.
+
+### ⚙️ Ajustes
+
+Con la rueda **⚙️** (en el menú y en la pausa):
+
+- **Volumen** de los efectos y de la música por separado.
+- **Vibración de pantalla** sí o no.
+- **Calidad gráfica**: alta, media (menos resolución y partículas, va más fluido en móviles) o baja (además, sin efectos de ambiente).
+- **Números de daño** sí o no. Los golpes normales salen en blanco, los fuertes en amarillo y los **críticos en rojo y más grandes**.
+
+Los ajustes se guardan solo en ese dispositivo.
+
+### 📊 Al terminar la partida
+
+Además del tiempo, el nivel, las bajas y el oro, la pantalla final muestra **el daño que ha hecho cada arma** (y la definitiva y la Cota de Espinas) en barras, con su porcentaje del total. En cooperativo local salen las de los dos jugadores. También avisa de las misiones y los logros completados en esa partida.
+
 ### Mapas
 
 | Mapa | Dificultad | Oro | Cómo se desbloquea |
@@ -180,6 +227,7 @@ Al terminar cada partida ganas oro: las monedas recogidas, más un extra por tie
 ### Cuentas y guardado del progreso
 
 - **Sin cuenta:** el progreso (oro, tienda, personajes, mapas y récords) se guarda en el navegador de ese dispositivo.
+- Las estadísticas de por vida, el bestiario, las misiones y los logros recogidos también se guardan y se combinan entre dispositivos (se queda el valor más alto de cada uno).
 - **Con cuenta:** puedes iniciar sesión con **Google** o con **correo y contraseña**. El progreso se sube a la nube automáticamente y se recupera al entrar desde cualquier dispositivo. Si ya tenías progreso en el dispositivo, se combina con el de la cuenta.
 - **Copia de seguridad sin cuenta:** en *Cuenta → Copia de seguridad* tienes un código para copiar y pegar en otro navegador o dispositivo.
 - La partida en curso no se guarda: el oro de una partida se suma al terminarla.
@@ -210,7 +258,7 @@ El juego no incluye servidor propio. Las cuentas usan **Firebase**, el servicio 
 2. En la página del proyecto, pulsa el icono **Web** (`</>`) para registrar una app web. Copia los valores de `firebaseConfig` (`apiKey`, `authDomain`, `projectId`, `appId`) en **`firebase-config.js`**.
 3. Ve a **Authentication → Comenzar** y, en *Método de inicio de sesión*, activa **Google** y **Correo electrónico/contraseña**.
 4. En **Authentication → Configuración → Dominios autorizados**, añade el dominio donde publiques el juego (por ejemplo `alexslaughter.github.io`).
-5. Ve a **Firestore Database → Crear base de datos** (modo producción). En la pestaña **Reglas**, pega el contenido de **`firestore.rules`** y pulsa **Publicar**. Así cada jugador solo puede leer y escribir su propio progreso, y las salas online solo las gestionan sus jugadores. Si ya tenías las reglas publicadas, **vuelve a pegarlas**: incluyen las de amigos e invitaciones (sin ellas, «👥 Amigos» da error de permisos).
+5. Ve a **Firestore Database → Crear base de datos** (modo producción). En la pestaña **Reglas**, pega el contenido de **`firestore.rules`** y pulsa **Publicar**. Así cada jugador solo puede leer y escribir su propio progreso, y las salas online solo las gestionan sus jugadores. Si ya tenías las reglas publicadas, **vuelve a pegarlas**: incluyen las de amigos, invitaciones y la **clasificación** (sin ellas, «👥 Amigos» y «🏅 Clasificación» dan error de permisos).
 
 Los valores de `firebase-config.js` no son secretos y se pueden subir al repositorio; la seguridad la dan las reglas del paso 5. El plan gratuito de Firebase es de sobra para este juego.
 
@@ -230,11 +278,28 @@ Para publicarlo gratis, activa **GitHub Pages** en *Settings → Pages* con esta
 
 - `index.html`: página y menús.
 - `style.css`: estilos adaptables de la interfaz.
-- `data.js`: datos de armas, objetos, enemigos, personajes, mapas y tienda.
-- `audio.js`: efectos de sonido y música procedural.
-- `cloud.js`: inicio de sesión, guardado en la nube y salas online con Firebase.
+- `data.js`: datos de armas, objetos, enemigos, personajes, mapas, tienda, logros, misiones y bestiario.
+- `audio.js`: efectos de sonido y música procedural (con volumen regulable).
+- `cloud.js`: inicio de sesión, guardado en la nube, salas online, amigos y clasificación con Firebase.
 - `net.js`: conexión directa entre jugadores (WebRTC) para el cooperativo online.
 - `firebase-config.js`: configuración de tu proyecto de Firebase.
 - `firestore.rules`: reglas de seguridad de la base de datos.
 - `sprites/`: dibujos de personajes y enemigos generados con FLUX.1 [schnell] (en Hugging Face y Cloudflare Workers AI), con el fondo quitado y recortados. Si alguno no carga, el juego usa el dibujo hecho con código.
-- `game.js`: motor del juego (entrada, aparición de enemigos, armas, colisiones con rejilla espacial, renderizado, menús y guardado).
+- `js/`: el juego, repartido en scripts que se cargan **en este orden** desde `index.html` y comparten el ámbito global (lo que declara uno lo ven los siguientes):
+
+| Archivo | Qué contiene |
+|---|---|
+| `nucleo.js` | Pantalla adaptable, utilidades, guardado local y en la nube, ajustes y combinación de progreso |
+| `partida.js` | Estado de la partida, jugadores, entrada (teclado, táctil y mando), rejilla espacial, efectos y combate |
+| `armas.js` | Armas principales y habilidades, subida de nivel y cofres de la partida |
+| `enemigos.js` | Aparición de enemigos y jefes, su comportamiento, Sin Fin y la actualización de cada fotograma |
+| `dibujo.js` | Dibujo del mundo, enemigos, personajes, armas, efectos, HUD y fondo animado de los menús |
+| `ultis.js` | Definitivas de cada personaje y el dibujado de cada fotograma |
+| `menus.js` | Ajustes, selección, equipo, cofres con ruleta, tienda y cuenta |
+| `online.js` | Cooperativo online (anfitrión e invitados) y amigos |
+| `flujo.js` | Empezar, pausa, cuenta atrás y resumen de la pausa |
+| `progreso.js` | Misiones, logros, Retos, bestiario y clasificación |
+| `fin.js` | Final de la partida: resultado, recompensas, daño por arma y pantalla de fin |
+| `inicio.js` | Botones de los menús, arranque y bucle principal (va el último) |
+
+Al añadir un archivo nuevo, ponlo en `index.html` en su sitio: el código que se ejecuta al cargar un archivo solo puede usar lo que declaran los anteriores (dentro de funciones que se llaman más tarde se puede usar cualquier cosa).

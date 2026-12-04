@@ -2,7 +2,7 @@
 /*
  * Cuentas y guardado en la nube con Firebase (Auth + Firestore).
  * El SDK solo se descarga si firebase-config.js tiene un proyecto configurado.
- * Avisa a game.js con los eventos de ventana 'cloud' (cambio de estado) y 'cloud-login'.
+ * Avisa al juego (js/) con los eventos de ventana 'cloud' (cambio de estado) y 'cloud-login'.
  */
 window.Cloud = (() => {
   const cfg = window.FIREBASE_CONFIG || {};
@@ -238,6 +238,32 @@ window.Cloud = (() => {
     invite: (to, room) => fb.setDoc(D('invites', to, 'from', me()), { name: publicName(), room, at: fb.serverTimestamp() }),
     uninvite: to => fb.deleteDoc(D('invites', to, 'from', me())),
     dropInvite: from => fb.deleteDoc(D('invites', me(), 'from', from)),
+  };
+
+  // ---------- Clasificación ----------
+  // boards/{mapa_categoría}/scores/{uid}: la mejor marca de cada jugador en cada tabla.
+  // Solo se guarda si mejora la que ya tenía (las reglas de Firestore también lo comprueban).
+  const board = id => fb.collection(db, 'boards', id, 'scores');
+  C.boards = {
+    async submit(id, data) {
+      const ref = fb.doc(db, 'boards', id, 'scores', me());
+      return fb.runTransaction(db, async tx => {
+        const s = await tx.get(ref);
+        if (s.exists() && (+s.data().score || 0) >= data.score) return false;
+        tx.set(ref, Object.assign({}, data, { name: publicName(), at: fb.serverTimestamp() }));
+        return true;
+      });
+    },
+    async top(id, n) {
+      const q = fb.query(board(id), fb.orderBy('score', 'desc'), fb.limit(n));
+      const s = await fb.getDocs(q);
+      return s.docs.map(d => Object.assign({ uid: d.id }, d.data()));
+    },
+    // Marcas de unos jugadores concretos (para ver solo a tus amigos).
+    async some(id, uids) {
+      const out = await Promise.all(uids.map(u => fb.getDoc(fb.doc(db, 'boards', id, 'scores', u)).catch(() => null)));
+      return out.filter(d => d && d.exists()).map(d => Object.assign({ uid: d.id }, d.data()));
+    },
   };
 
   init();

@@ -59,6 +59,23 @@ service cloud.firestore {
         || (request.auth.uid == other && exists(/databases/$(database)/documents/friendReqs/$(other)/from/$(uid))));
       allow delete: if request.auth != null && request.auth.uid in [uid, other];
     }
+    // Clasificación: cada jugador escribe solo su marca, y solo si la mejora.
+    match /boards/{board}/scores/{uid} {
+      allow read: if request.auth != null;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && board.matches('^[a-z]{2,16}_[nhe]$')
+        && request.resource.data.keys().hasOnly(['score', 'time', 'win', 'kills', 'lvl', 'char', 'coop', 'name', 'at'])
+        && request.resource.data.score is number && request.resource.data.score >= 0 && request.resource.data.score < 10000000
+        && request.resource.data.time is number && request.resource.data.time >= 0 && request.resource.data.time <= 36000
+        && request.resource.data.kills is int && request.resource.data.kills >= 0
+        && request.resource.data.lvl is int && request.resource.data.lvl >= 0 && request.resource.data.lvl <= 999
+        && request.resource.data.win is bool && request.resource.data.coop is bool
+        && request.resource.data.char is string && request.resource.data.char.size() <= 16
+        && request.resource.data.name is string && request.resource.data.name.size() <= 40
+        && request.resource.data.at == request.time
+        && (resource == null || request.resource.data.score > resource.data.score);
+      allow delete: if request.auth != null && request.auth.uid == uid;
+    }
     // Invitaciones a una sala online: solo entre amigos.
     match /invites/{to}/from/{from} {
       allow read, delete: if request.auth != null && (request.auth.uid == to || request.auth.uid == from);
