@@ -6,7 +6,57 @@
 
 // Botones
 const click = (id, fn) => $(id).addEventListener('click', () => { Sound.init(); Sound.play('click'); fn(); });
-click('playBtn', () => { renderSelect(); showOnly('select'); });
+click('playBtn', openWorlds);
+click('selBack', openWorlds);
+click('mapChip', openWorlds);
+click('wBack', openMenu);
+click('wPlay', pickWorld);
+click('wPrev', () => goWorld(W_STATE.idx - 1));
+click('wNext', () => goWorld(W_STATE.idx + 1));
+$('wDots').addEventListener('click', e => { const d = e.target.closest('.wdot'); if (d) { Sound.play('click'); goWorld(+d.dataset.i); } });
+{
+  const track = $('wTrack');
+  track.addEventListener('scroll', worldsScrolled, { passive: true });
+  addEventListener('resize', () => { if (!$('worlds').classList.contains('hidden')) { goWorld(W_STATE.idx, false); updateWorlds(); } });
+  // Tocar la isla central la elige; tocar una de los lados la trae al centro.
+  track.addEventListener('click', e => {
+    const sl = e.target.closest('.wslide');
+    if (!sl || W_STATE.moved) return;
+    const i = +sl.dataset.i;
+    Sound.init();
+    if (i === W_STATE.idx) { Sound.play('click'); pickWorld(); } else { Sound.play('click'); goWorld(i); }
+  });
+  // Con ratón, también se puede arrastrar el carrusel.
+  track.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'mouse') return;
+    W_STATE.drag = { x: e.clientX, left: track.scrollLeft, id: e.pointerId };
+    W_STATE.moved = false;
+  });
+  addEventListener('pointermove', e => {
+    const d = W_STATE.drag;
+    if (!d || d.id !== e.pointerId) return;
+    const dx = e.clientX - d.x;
+    if (!W_STATE.moved && Math.abs(dx) > 6) { W_STATE.moved = true; track.classList.add('dragging'); }
+    if (W_STATE.moved) track.scrollLeft = d.left - dx;
+  });
+  addEventListener('pointerup', e => {
+    const d = W_STATE.drag;
+    if (!d || d.id !== e.pointerId) return;
+    W_STATE.drag = null;
+    if (W_STATE.moved) {
+      track.classList.remove('dragging');
+      goWorld(W_STATE.idx);
+      setTimeout(() => { W_STATE.moved = false; }, 0);
+    }
+  });
+  addEventListener('keydown', e => {
+    if ($('worlds').classList.contains('hidden')) return;
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') goWorld(W_STATE.idx - 1);
+    else if (e.code === 'ArrowRight' || e.code === 'KeyD') goWorld(W_STATE.idx + 1);
+    else if (e.code === 'Enter' || e.code === 'Space') { if (!(e.target instanceof HTMLButtonElement)) { e.preventDefault(); pickWorld(); } }
+    else if (e.code === 'Escape') openMenu();
+  });
+}
 click('shopBtn', () => { renderShop(); showOnly('shop'); });
 click('equipBtn', () => openEquip('menu'));
 $('rouWin').addEventListener('click', revealRoulette);

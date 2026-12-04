@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@600;700;800&family=Nunito:wght@400;600;700;800;900&display=swap">
-  <link rel="stylesheet" href="style.css?v=202612041200">
+  <link rel="stylesheet" href="style.css?v=202612041500">
 </head>
 <body>
   <canvas id="game"></canvas>
@@ -214,10 +214,30 @@
     </div>
   </div>
 
-  <!-- Selección de personaje y mapa -->
+  <!-- Carrusel de islas: un capítulo por mapa -->
+  <div id="worlds" class="overlay worlds hidden">
+    <div class="wsky" aria-hidden="true"></div>
+    <div class="wtop">
+      <button id="wBack" class="wround" aria-label="Volver">‹</button>
+      <span class="gold">🪙 <b class="goldAmt">0</b></span>
+    </div>
+    <div class="wtitle"><small id="wChap">Capítulo 1</small><h2 id="wName"></h2></div>
+    <div class="wstage">
+      <button id="wPrev" class="wround warrow" aria-label="Mapa anterior">‹</button>
+      <div id="wTrack" class="wtrack"></div>
+      <button id="wNext" class="wround warrow" aria-label="Mapa siguiente">›</button>
+    </div>
+    <div id="wDots" class="wdots"></div>
+    <div id="wInfo" class="winfo"></div>
+    <button id="wPlay" class="primary big wplay">⚔️ Jugar</button>
+  </div>
+
+  <!-- Selección de personaje (después de elegir la isla) -->
   <div id="select" class="overlay hidden">
     <div class="panel wide">
       <div class="topbar"><span class="gold">🪙 <b class="goldAmt">0</b></span></div>
+      <button id="mapChip" class="mapchip" aria-label="Cambiar de mapa"></button>
+      <p id="mapNote" class="sub hidden">🌐 En online, el mapa lo decide quien crea la sala.</p>
       <div id="modeRow" class="seg">
         <button data-m="solo">👤 1 jugador</button>
         <button data-m="local">👥 2 jugadores (local)</button>
@@ -233,8 +253,6 @@
         <div id="chars2" class="grid chars"></div>
         <p class="sub coophint">🎮 <b class="p1">J1</b>: WASD · primer mando · su mitad de la pantalla<br>🎮 <b class="p2">J2</b>: flechas · segundo mando · su mitad de la pantalla<br>Pantalla partida: cada uno ve a su personaje en el centro. Cada uno tiene su nivel; el oro es compartido. Si uno cae, el otro puede reanimarlo quedándose a su lado.</p>
       </div>
-      <h2 id="mapTitle">Elige mapa</h2>
-      <div id="maps" class="grid maps"></div>
       <div id="onlineBox" class="hidden">
         <div id="onlineNeedLogin" class="hidden">
           <p class="sub">Para jugar online, todos tenéis que <b>iniciar sesión</b> con vuestra cuenta.</p>
@@ -253,7 +271,7 @@
         </div>
       </div>
       <div class="actions">
-        <button class="back">Volver</button>
+        <button id="selBack">Volver</button>
         <button id="startBtn" class="primary big">¡Comenzar!</button>
       </div>
     </div>
@@ -368,22 +386,22 @@
   </div>
 
   <script src="firebase-config.js?v=202611300002"></script>
-  <script src="cloud.js?v=202612041200"></script>
+  <script src="cloud.js?v=202612041500"></script>
   <script src="net.js?v=202612031200"></script>
-  <script src="data.js?v=202612041200"></script>
-  <script src="audio.js?v=202612041200"></script>
+  <script src="data.js?v=202612041500"></script>
+  <script src="audio.js?v=202612041500"></script>
   <!-- El juego: scripts clásicos que comparten el ámbito global, en este orden (ver js/nucleo.js). -->
-  <script src="js/nucleo.js?v=202612041200"></script>
-  <script src="js/partida.js?v=202612041200"></script>
-  <script src="js/armas.js?v=202612041200"></script>
-  <script src="js/enemigos.js?v=202612041200"></script>
-  <script src="js/dibujo.js?v=202612041200"></script>
-  <script src="js/ultis.js?v=202612041200"></script>
-  <script src="js/menus.js?v=202612041200"></script>
-  <script src="js/online.js?v=202612041200"></script>
-  <script src="js/flujo.js?v=202612041200"></script>
-  <script src="js/progreso.js?v=202612041200"></script>
-  <script src="js/fin.js?v=202612041200"></script>
-  <script src="js/inicio.js?v=202612041200"></script>
+  <script src="js/nucleo.js?v=202612041500"></script>
+  <script src="js/partida.js?v=202612041500"></script>
+  <script src="js/armas.js?v=202612041500"></script>
+  <script src="js/enemigos.js?v=202612041500"></script>
+  <script src="js/dibujo.js?v=202612041500"></script>
+  <script src="js/ultis.js?v=202612041500"></script>
+  <script src="js/menus.js?v=202612041500"></script>
+  <script src="js/online.js?v=202612041500"></script>
+  <script src="js/flujo.js?v=202612041500"></script>
+  <script src="js/progreso.js?v=202612041500"></script>
+  <script src="js/fin.js?v=202612041500"></script>
+  <script src="js/inicio.js?v=202612041500"></script>
 </body>
 </html>

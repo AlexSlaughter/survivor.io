@@ -5,7 +5,7 @@
  */
 
 // ---------- Menús ----------
-const overlays = ['menu', 'help', 'account', 'friends', 'select', 'shop', 'equip', 'roulette', 'lobby', 'levelup', 'pause', 'end', 'settings', 'quests', 'rank', 'bestiary'];
+const overlays = ['menu', 'worlds', 'help', 'account', 'friends', 'select', 'shop', 'equip', 'roulette', 'lobby', 'levelup', 'pause', 'end', 'settings', 'quests', 'rank', 'bestiary'];
 // Amigos: solicitudes e invitaciones que llegan en directo (ver «Amigos» más abajo).
 const social = { uid: null, reqs: [], invites: [], friends: null, loading: false, unsub: [], timer: 0, dismissed: {}, seenReqs: null, confirm: null };
 function showOnly(id) { for (const o of overlays) $(o).classList.toggle('hidden', o !== id); updateInviteCard(); }
@@ -128,11 +128,233 @@ function mapPreview(m) {
   return c;
 }
 
+// ---------- Mapa de islas (carrusel de capítulos al pulsar «Jugar») ----------
+// Cada mapa es una isla flotante dibujada con sus colores, sus adornos y algunos de sus enemigos.
+const islands = new Map();
+const hexRgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const mixHex = (a, b, t) => { const A = hexRgb(a), B = hexRgb(b); return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(',')})`; };
+function islandArt(m) {
+  let src = islands.get(m.id);
+  if (src) return src;
+  const w = 300, h = 270, k = 2;
+  src = document.createElement('canvas');
+  src.width = w * k; src.height = h * k;
+  const pc = src.getContext('2d');
+  pc.scale(k, k);
+  const saved = [ctx, camX, camY, CVW, CVH];
+  ctx = pc; camX = 0; camY = 0; CVW = w; CVH = h;
+  let seed = 0;
+  for (const ch of m.id) seed = seed * 31 + ch.charCodeAt(0) | 0;
+  const rnd = i => hash(i, seed) / 4294967296;
+  const cx = 150, cy = 108, rx = 124, ry = 50, th = 16;
+
+  // Halo de luz bajo la isla
+  const halo = pc.createRadialGradient(cx, cy + 40, 10, cx, cy + 40, 150);
+  halo.addColorStop(0, mixHex(m.accent, '#ffffff', 0.25).replace('rgb', 'rgba').replace(')', ',.55)'));
+  halo.addColorStop(1, 'rgba(0,0,0,0)');
+  pc.fillStyle = halo; pc.fillRect(0, 0, w, h);
+
+  // Roca de debajo: un cono irregular con estratos y piedras colgando
+  const pts = [];
+  const n = 14;
+  for (let i = 0; i <= n; i++) {
+    const t = i / n, x = cx - rx + t * rx * 2;
+    const depth = Math.sin(t * Math.PI) ** 0.8 * 120 * (0.75 + rnd(i) * 0.4);
+    pts.push([x, cy + th + depth]);
+  }
+  const rock = pc.createLinearGradient(0, cy, 0, cy + 150);
+  rock.addColorStop(0, mixHex(m.accent, '#000000', 0.35));
+  rock.addColorStop(0.5, mixHex(m.accent, m.bg, 0.75));
+  rock.addColorStop(1, m.bg);
+  pc.fillStyle = rock;
+  pc.beginPath();
+  pc.moveTo(cx - rx, cy);
+  for (const [x, y] of pts) pc.lineTo(x, y);
+  pc.lineTo(cx + rx, cy);
+  pc.closePath(); pc.fill();
+  // estratos
+  pc.save(); pc.clip();
+  pc.strokeStyle = 'rgba(0,0,0,.25)'; pc.lineWidth = 3;
+  for (let j = 1; j <= 4; j++) {
+    pc.beginPath();
+    for (let x = cx - rx; x <= cx + rx; x += 12) {
+      const y = cy + th + j * 22 + Math.sin(x * 0.05 + j * 2 + seed) * 5;
+      if (x === cx - rx) pc.moveTo(x, y); else pc.lineTo(x, y);
+    }
+    pc.stroke();
+  }
+  pc.fillStyle = 'rgba(255,255,255,.06)';
+  pc.fillRect(cx - rx, cy, rx * 0.7, 150);
+  pc.restore();
+  // piedras que cuelgan y rocas sueltas flotando
+  pc.fillStyle = mixHex(m.accent, m.bg, 0.6);
+  for (let i = 0; i < 3; i++) {
+    const x = cx - 70 + i * 70 + (rnd(i + 20) - 0.5) * 30, y = cy + 70 + rnd(i + 30) * 50;
+    pc.beginPath(); pc.moveTo(x - 6, y); pc.lineTo(x + 6, y); pc.lineTo(x + 1, y + 16 + rnd(i + 40) * 14); pc.closePath(); pc.fill();
+  }
+  for (let i = 0; i < 3; i++) {
+    const side = i % 2 ? 1 : -1, x = cx + side * (rx + 8 + rnd(i + 50) * 14), y = cy + 30 + rnd(i + 60) * 70, s = 6 + rnd(i + 70) * 7;
+    pc.fillStyle = mixHex(m.accent, '#000000', 0.3);
+    pc.beginPath(); pc.moveTo(x - s, y); pc.lineTo(x + s, y - s * 0.3); pc.lineTo(x + s * 0.4, y + s * 1.2); pc.closePath(); pc.fill();
+    pc.fillStyle = mixHex(m.accent, '#ffffff', 0.15);
+    pc.beginPath(); pc.ellipse(x, y - 1, s, s * 0.35, 0, 0, TAU); pc.fill();
+  }
+
+  // Borde y superficie de la isla
+  pc.fillStyle = mixHex(m.accent, '#000000', 0.2);
+  pc.beginPath(); pc.ellipse(cx, cy + th / 2, rx, ry, 0, 0, Math.PI); pc.lineTo(cx - rx, cy); pc.ellipse(cx, cy, rx, ry, 0, Math.PI, 0, true); pc.closePath(); pc.fill();
+  pc.beginPath(); pc.rect(cx - rx, cy, rx * 2, th / 2); pc.fill();
+  const top = pc.createRadialGradient(cx - 30, cy - 20, 10, cx, cy, rx);
+  top.addColorStop(0, mixHex(m.bg, m.accent, 0.55));
+  top.addColorStop(1, mixHex(m.bg, m.accent, 0.25));
+  pc.fillStyle = top;
+  pc.beginPath(); pc.ellipse(cx, cy, rx, ry, 0, 0, TAU); pc.fill();
+  pc.save();
+  pc.beginPath(); pc.ellipse(cx, cy, rx - 2, ry - 2, 0, 0, TAU); pc.clip();
+  pc.fillStyle = m.grid;
+  for (let x = cx - rx + 14; x < cx + rx; x += 26) for (let y = cy - ry + 10; y < cy + ry; y += 22) {
+    pc.fillRect(x - 3, y - 0.75, 6, 1.5); pc.fillRect(x - 0.75, y - 3, 1.5, 6);
+  }
+  pc.restore();
+  pc.strokeStyle = mixHex(m.accent, '#ffffff', 0.45); pc.lineWidth = 2;
+  pc.beginPath(); pc.ellipse(cx, cy, rx, ry, 0, Math.PI * 1.05, Math.PI * 1.95); pc.stroke();
+
+  // Adornos del mapa (más grandes que en el juego) y enemigos encima
+  const spots = [[-80, -12, 0], [-38, -30, 1], [10, -36, 2], [62, -24, 0], [92, 4, 1], [-96, 14, 2], [44, 26, 2], [-20, 30, 0]];
+  const props = spots.map(([x, y, d], i) => ({ x: cx + x, y: cy + y, d, i })).sort((a, b) => a.y - b.y);
+  for (const p of props) {
+    pc.save(); pc.translate(p.x, p.y); pc.scale(1.6, 1.6);
+    pc.globalAlpha = 1;
+    drawDecor(m.decor[p.d], 0, 0, hash(p.i, 7));
+    pc.restore();
+  }
+  // en los mapas los adornos son tenues: se repasan para que se vean sobre la isla
+  pc.save(); pc.globalCompositeOperation = 'lighter'; pc.globalAlpha = 0.35;
+  for (const p of props) { pc.save(); pc.translate(p.x, p.y); pc.scale(1.6, 1.6); drawDecor(m.decor[p.d], 0, 0, hash(p.i, 7)); pc.restore(); }
+  pc.restore();
+  const mobs = [['slime', cx - 50, cy + 6, 13], ['bruto', cx + 24, cy - 2, 16], ['murcielago', cx + 70, cy - 64, 10], ['espectro', cx - 92, cy - 50, 11]];
+  for (const [type, x, y, r] of mobs) {
+    const col = (m.colors && m.colors[type]) || '#ccc';
+    pc.fillStyle = 'rgba(0,0,0,.28)';
+    if (type !== 'murcielago' && type !== 'espectro') { pc.beginPath(); pc.ellipse(x, y + r * 0.9, r * 0.9, r * 0.3, 0, 0, TAU); pc.fill(); }
+    drawEnemy({ type, x, y, r, color: col, wob: x * 0.1, flash: 0, frz: 0, elite: false, hp: 1, maxHp: 1 });
+  }
+  // emoji del mapa como estandarte
+  pc.fillStyle = 'rgba(0,0,0,.3)'; pc.fillRect(cx - 2, cy - 74, 3, 50);
+  pc.fillStyle = mixHex(m.accent, '#ffffff', 0.2);
+  pc.beginPath(); pc.moveTo(cx + 1, cy - 74); pc.lineTo(cx + 34, cy - 66); pc.lineTo(cx + 1, cy - 56); pc.closePath(); pc.fill();
+  pc.font = '13px system-ui, "Apple Color Emoji", "Segoe UI Emoji", sans-serif';
+  pc.textAlign = 'center'; pc.textBaseline = 'middle';
+  pc.fillText(m.emoji, cx + 13, cy - 65);
+
+  [ctx, camX, camY, CVW, CVH] = saved;
+  islands.set(m.id, src);
+  return src;
+}
+
+// Orden de los capítulos: primero los mapas que no piden nada y luego según su cadena de desbloqueo.
+function worldOrder() {
+  const depth = m => (m.unlock ? 1 + depth(mapById(m.unlock.map)) : 0);
+  return MAPS.map((m, i) => ({ m, i, d: depth(m) })).sort((a, b) => a.d - b.d || a.i - b.i).map(o => o.m);
+}
+const W_STATE = { list: [], idx: 0, raf: 0, drag: null, moved: false };
+
+function openWorlds() {
+  refreshGold();
+  const list = W_STATE.list = worldOrder();
+  const track = $('wTrack');
+  track.innerHTML = '';
+  list.forEach((m, i) => {
+    const open = mapUnlocked(m);
+    const sl = document.createElement('div');
+    sl.className = 'wslide' + (open ? '' : ' locked') + (S.wins[m.id] ? ' won' : '');
+    sl.dataset.i = i;
+    const art = islandArt(m);
+    const c = document.createElement('canvas');
+    c.width = art.width; c.height = art.height;
+    c.getContext('2d').drawImage(art, 0, 0);
+    c.style.animationDelay = (-(i * 0.7) % 4).toFixed(2) + 's';
+    sl.appendChild(c);
+    sl.insertAdjacentHTML('beforeend',
+      `<span class="wnum">${i + 1}</span>` +
+      (open ? (S.wins[m.id] ? `<span class="wcrown">👑${(S.hwins || {})[m.id] ? '💀' : ''}</span>` : '') : '<span class="wlock">🔒</span>'));
+    track.appendChild(sl);
+  });
+  $('wDots').innerHTML = list.map((m, i) => `<button class="wdot${mapUnlocked(m) ? '' : ' locked'}" data-i="${i}" aria-label="${esc(m.name)}"></button>`).join('');
+  showOnly('worlds');
+  const cur = Math.max(0, list.findIndex(m => m.id === S.map));
+  W_STATE.idx = -1;
+  track.style.scrollBehavior = 'auto';
+  track.scrollLeft = slideLeft(cur);
+  track.style.scrollBehavior = '';
+  updateWorlds();
+}
+function slideLeft(i) {
+  const sl = $('wTrack').children[i];
+  if (!sl) return 0;
+  return sl.offsetLeft + sl.offsetWidth / 2 - $('wTrack').clientWidth / 2;
+}
+function goWorld(i, smooth = true) {
+  i = Math.max(0, Math.min(W_STATE.list.length - 1, i));
+  $('wTrack').scrollTo({ left: slideLeft(i), behavior: smooth ? 'smooth' : 'auto' });
+}
+// Escala y transparencia de cada isla según lo cerca que esté del centro; datos de la isla central.
+function updateWorlds() {
+  W_STATE.raf = 0;
+  const track = $('wTrack');
+  const mid = track.scrollLeft + track.clientWidth / 2;
+  let best = 0, bestD = Infinity;
+  for (const sl of track.children) {
+    const c = sl.offsetLeft + sl.offsetWidth / 2, d = (c - mid) / sl.offsetWidth;
+    const a = Math.min(1, Math.abs(d));
+    sl.style.transform = `scale(${(1 - a * 0.28).toFixed(3)}) translateY(${(a * 18).toFixed(1)}px)`;
+    sl.style.opacity = (1 - Math.min(1.6, Math.abs(d)) * 0.4).toFixed(3);
+    if (Math.abs(d) < bestD) { bestD = Math.abs(d); best = +sl.dataset.i; }
+  }
+  if (best !== W_STATE.idx) { W_STATE.idx = best; renderWorldInfo(); }
+}
+function renderWorldInfo() {
+  const i = W_STATE.idx, m = W_STATE.list[i];
+  if (!m) return;
+  const open = mapUnlocked(m);
+  [...$('wTrack').children].forEach((sl, j) => sl.classList.toggle('cur', j === i));
+  [...$('wDots').children].forEach((d, j) => d.classList.toggle('on', j === i));
+  $('wPrev').disabled = i === 0;
+  $('wNext').disabled = i === W_STATE.list.length - 1;
+  $('worlds').style.setProperty('--wacc', m.accent);
+  $('worlds').style.setProperty('--wbg', m.bg);
+  $('wChap').textContent = `Capítulo ${i + 1}`;
+  $('wName').textContent = `${m.emoji} ${m.name}`;
+  const lv = Math.max(1, Math.min(5, 1 + Math.round((m.hp - 1) / 1.5 * 4)));
+  let bar = '';
+  for (let k = 1; k <= 5; k++) bar += `<i class="${k <= lv ? 'f' + lv : ''}"></i>`;
+  const best = S.best[m.id] || 0;
+  $('wInfo').innerHTML = `<p class="wdesc">${esc(m.desc)}</p>` +
+    `<div class="mstats"><span class="mdiff" aria-label="Dificultad ${lv} de 5">${bar}</span>` +
+    `<span class="mchip hp">❤ ${m.hp > 1 ? '+' + Math.round((m.hp - 1) * 100) + '%' : 'Normal'}</span>` +
+    `<span class="mchip gd">🪙 ×${m.gold}</span></div>` +
+    (open
+      ? `<div class="wbest">${best ? `⏱ Mejor: <b>${fmtTime(best)}</b>${S.wins[m.id] ? ' · 👑 Superado' : ''}${(S.hwins || {})[m.id] ? ' · 💀' : ''}` : '✨ ¡Nuevo! Sin jugar'}</div>`
+      : `<div class="wbest lockreq">🔒 Sobrevive <b>${fmtTime(m.unlock.time)}</b> en ${esc(mapById(m.unlock.map).name)}</div>`);
+  const pb = $('wPlay');
+  pb.classList.toggle('locked', !open);
+  pb.textContent = open ? '⚔️ Jugar' : '🔒 Bloqueado';
+}
+function worldsScrolled() { if (!W_STATE.raf) W_STATE.raf = requestAnimationFrame(updateWorlds); }
+// Elegir la isla central: se guarda el mapa y se pasa a elegir personaje.
+function pickWorld() {
+  const m = W_STATE.list[W_STATE.idx];
+  if (!m) return;
+  if (!mapUnlocked(m)) { bump($('wPlay')); return; }
+  S.map = m.id; save();
+  renderSelect(); showOnly('select');
+}
+
 function resetGfx() {
   sprites.clear(); sprK = 0;
   moonC = null; moonKey = '';
   PORTAL.sky = null; PORTAL.skyKey = '';
-  previews.clear();
+  previews.clear(); islands.clear();
   resize();
 }
 
@@ -177,7 +399,7 @@ function renderSelect() {
   $('p2Wrap').classList.toggle('hidden', mode !== 'local');
   $('onlineBox').classList.toggle('hidden', mode !== 'online');
   $('startBtn').classList.toggle('hidden', mode === 'online');
-  $('mapTitle').textContent = mode === 'online' ? 'Elige mapa (lo decide quien crea la sala)' : 'Elige mapa';
+  $('mapNote').classList.toggle('hidden', mode !== 'online');
   const hb = $('hardBtn');
   hb.classList.toggle('on', !!S.hard);
   hb.setAttribute('aria-pressed', !!S.hard);
@@ -205,38 +427,14 @@ function renderSelect() {
     $('onlineActions').classList.toggle('hidden', !ok);
     $('onlineMsg').textContent = '';
   }
-  const mbox = $('maps');
-  mbox.innerHTML = '';
-  for (const m of MAPS) {
-    const open = mapUnlocked(m);
-    const b = document.createElement('button');
-    b.className = 'sel mapsel' + (S.map === m.id ? ' on' : '') + (open ? '' : ' locked');
-    const best = S.best[m.id] || 0;
-    const req = m.unlock ? `Sobrevive ${fmtTime(m.unlock.time)} en ${mapById(m.unlock.map).name}` : '';
-    // Dificultad de 1 a 5 según la vida extra de los enemigos (de ×1 a ×2,5).
-    const lv = Math.max(1, Math.min(5, 1 + Math.round((m.hp - 1) / 1.5 * 4)));
-    let bar = '';
-    for (let i = 1; i <= 5; i++) bar += `<i class="${i <= lv ? 'f' + lv : ''}"></i>`;
-    b.title = m.hp > 1 ? `Enemigos +${Math.round((m.hp - 1) * 100)}% vida · Oro ×${m.gold}` : 'Dificultad normal · Oro ×1';
-    b.innerHTML =
-      `<div class="nm">${m.name}</div><div class="ds">${m.desc}</div>` +
-      `<div class="mstats"><span class="mdiff" aria-label="Dificultad ${lv} de 5">${bar}</span>` +
-      `<span class="mchip hp">❤ ${m.hp > 1 ? '+' + Math.round((m.hp - 1) * 100) + '%' : 'Normal'}</span>` +
-      `<span class="mchip gd">🪙 ×${m.gold}</span></div>` +
-      (open ? `<div class="mbest${best ? '' : ' none'}">${best ? `⏱ Mejor: <b>${fmtTime(best)}</b>${S.wins[m.id] ? ' 👑' : ''}${(S.hwins || {})[m.id] ? ' 💀' : ''}` : 'Sin jugar'}</div>`
-        : `<div class="cost no">🔒 ${req}</div>`);
-    const pv = document.createElement('div');
-    pv.className = 'mprev';
-    pv.appendChild(mapPreview(m));
-    if (!open) pv.insertAdjacentHTML('beforeend', '<span class="plock">🔒</span>');
-    b.prepend(pv);
-    b.addEventListener('click', () => {
-      if (!open) { bump(b); return; }
-      Sound.play('click');
-      S.map = m.id; save(); renderSelect();
-    });
-    mbox.appendChild(b);
-  }
+  // El mapa ya se eligió en el carrusel de islas: aquí solo se muestra, con un botón para cambiarlo.
+  const m = mapById(S.map), chap = worldOrder().indexOf(m) + 1;
+  $('mapChip').innerHTML = `<span class="mcIsle"></span><span class="mcTxt"><small>Capítulo ${chap}</small><b>${m.emoji} ${esc(m.name)}</b></span><span class="mcChg">🗺️ Cambiar</span>`;
+  const art = islandArt(m), c = document.createElement('canvas');
+  c.width = art.width; c.height = art.height;
+  c.getContext('2d').drawImage(art, 0, 0);
+  $('mapChip').querySelector('.mcIsle').appendChild(c);
+  $('mapChip').style.setProperty('--wacc', m.accent);
 }
 
 // ---------- Equipo y cofres ----------
