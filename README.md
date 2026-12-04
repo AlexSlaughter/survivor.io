@@ -220,6 +220,21 @@ Además del tiempo, el nivel, las bajas y el oro, la pantalla final muestra **el
 
 > Para las tablas nuevas de la clasificación (Modo Jefes y reto semanal) hay que **volver a publicar `firestore.rules`** en Firebase.
 
+### Mascotas y fusión de objetos
+
+- **🐾 Mascotas** (Equipo → Mascotas): te siguen en la partida y ayudan. Se compran con oro, se mejoran hasta el nivel 5 y llevas una a la vez. También funcionan en online (cada uno con la suya).
+
+| Mascota | Qué hace | Precio |
+|---|---|---|
+| 🐶 Toby, el perro | Trae los cristales y monedas cercanos cada pocos segundos | 🪙 600 |
+| 🦉 Búho Sabio | Dispara plumas al enemigo más cercano | 🪙 900 |
+| 🐢 Tortuga Escudo | -1 daño recibido (-2 desde Nv. 4) y más vida | 🪙 1000 |
+| 🐱 Gato Curandero | Te cura cada pocos segundos | 🪙 1200 |
+| 🧚 Hada de la Suerte | Más experiencia y más suerte con el botín | 🪙 1500 |
+| 🐉 Dragoncito | Escupe bolas de fuego que explotan | 🪙 2000 |
+
+- **⚗️ Fusión** (Equipo → Fusión): elige 3 objetos de la misma rareza (sin equipar) y se convierten en uno al azar de la rareza siguiente (primero los que aún no tienes). El nuevo empieza al nivel más bajo de los tres; si ya lo tenías, sube un nivel. Cuesta 100 / 250 / 600 de oro (común / raro / épico). Los legendarios no se fusionan.
+
 ### Mapas
 
 Al pulsar **Jugar** aparece el **mapa de islas**: un carrusel con una isla flotante por mapa (Capítulo 1, 2, 3…), cada una con sus adornos y enemigos. Desliza (o usa las flechas, el ratón o ← →) para cambiar de isla; la del centro muestra su dificultad, su oro y tu mejor tiempo. Las islas bloqueadas salen grises con un candado y dicen qué hay que hacer para abrirlas. Pulsa **⚔️ Jugar** (o toca la isla central) y después eliges personaje y modo; arriba se ve el mapa elegido con un botón para cambiarlo.

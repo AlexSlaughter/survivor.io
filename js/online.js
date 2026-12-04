@@ -36,7 +36,7 @@ function makeSnapshot(who, view) {
     p: G.players.map(p => [r1(p.x), r1(p.y), r1(p.hp), p.maxHp, p.down ? 1 : 0, r1(p.reviveT), r1(p.face.x), r1(p.face.y),
       p.side, r1(p.walk), r1(p.inv), p.revives, Math.round(p.stats.speed * (p.slowT > 0 ? 0.55 : 1) * 100) / 100,
       p.weapons.map(w => [w.id, w.lvl, w.evolved ? 1 : 0, Math.round(w.angle * 100) / 100, w.n || 0, r1(w.R || 0), r1(w.br || 0)]),
-      p.passives, p.gone ? 1 : 0, p.level, r1(p.xp), p.xpNext, p.slowT > 0 ? 1 : 0, p.ultUsed ? 1 : 0]),
+      p.passives, p.gone ? 1 : 0, p.level, r1(p.xp), p.xpNext, p.slowT > 0 ? 1 : 0, p.ultUsed ? 1 : 0, p.pet ? p.pet.id : 0]),
     e: [], bu: [], eb: [], gm: [], pk: [], evd: G.evd || 0,
   };
   // Para un invitado, más compacto: posiciones relativas a su jugador (`o`) y cada id como la
@@ -125,7 +125,9 @@ function applySnapshot(sn) {
   sn.p.forEach((v, i) => {
     const p = G.players[i];
     if (!p) return;
-    const [x, y, hp, maxHp, down, reviveT, fx, fy, side, walk, inv, revives, speed, weapons, passives, gone, level, xp, xpNext, slowed, ultUsed] = v;
+    const [x, y, hp, maxHp, down, reviveT, fx, fy, side, walk, inv, revives, speed, weapons, passives, gone, level, xp, xpNext, slowed, ultUsed, petId] = v;
+    if (!petId || !petById(petId)) p.pet = null;
+    else if (!p.pet || p.pet.id !== petId) p.pet = { id: petId, x: null, y: null };
     p.ultUsed = !!ultUsed;
     p.slowT = slowed ? 1 : 0;
     p.gone = !!gone;
@@ -347,8 +349,8 @@ addEventListener('resize', () => { if (G && G.online === 'guest') Net.send({ t: 
 
 function myName() { return (Cloud.user && Cloud.user.name) || 'Jugador'; }
 // Versión del protocolo online: si anfitrión e invitado no coinciden, uno tiene la página sin actualizar.
-const NET_VER = 3;
-function myHello() { return { t: 'hello', nv: NET_VER, uid: Cloud.user ? Cloud.user.uid : '', name: myName(), char: S.char, up: S.up, items: S.items, equip: S.equip, vw: VW, vh: VH }; }
+const NET_VER = 4;
+function myHello() { return { t: 'hello', nv: NET_VER, uid: Cloud.user ? Cloud.user.uid : '', name: myName(), char: S.char, up: S.up, items: S.items, equip: S.equip, pet: myGear().pet, vw: VW, vh: VH }; }
 
 function lobbyStatus(text, err) {
   const el = $('lobbyStatus');
@@ -390,7 +392,7 @@ function onHello(m, slot) {
     if (lobby.role === 'host') return;
   }
   if (lobby.role === 'host') {
-    lobby.remotes[slot] = { uid: String(m.uid || ''), name: String(m.name || 'Jugador').slice(0, 40), char: m.char, up: sanitizeUp(m.up), gear: sanitizeGear(m.items, m.equip), vw: +m.vw || 0, vh: +m.vh || 0 };
+    lobby.remotes[slot] = { uid: String(m.uid || ''), name: String(m.name || 'Jugador').slice(0, 40), char: m.char, up: sanitizeUp(m.up), gear: Object.assign(sanitizeGear(m.items, m.equip), { pet: sanitizePet(m.pet) }), vw: +m.vw || 0, vh: +m.vh || 0 };
     sendRoster();
     if ((state === 'over' || state === 'win') && lastOnline === 'host') $('retryBtn').classList.remove('hidden');
   } else lobbyStatus(`Conectado con ${String(m.name || 'el anfitrión')}. Esperando a que empiece la partida…`);

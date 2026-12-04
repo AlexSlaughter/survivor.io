@@ -1476,3 +1476,32 @@ button.wplay.locked { background: #6b6680; color: #ddd; box-shadow: 0 5px 0 #454
 .ereward.rush { --c: #c2410c; }
 .ereward.star { --c: #e0a72e; }
 @media (prefers-reduced-motion: reduce) { .ereward.chest .eric, .ereward.week .eric, .ereward.chest .eric::after, .ereward.week .eric::after { animation: none !important; } }
+
+/* ---------- Mascotas ---------- */
+.petcard .petic {
+  width: 64px; height: 64px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 36px;
+  background: radial-gradient(circle at 40% 35%, var(--night-2), var(--night) 75%); box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--accent-2);
+}
+.petcard.equipped .petic { box-shadow: 0 0 0 3px #fff, 0 0 0 5px #3a9a6c, 0 0 16px rgba(58, 154, 108, .5); animation: iconBob 1.6s ease-in-out infinite; }
+.petcard .st.next { opacity: .7; font-size: 11px; }
+.dmrow.k-pet .dmbar i { background: linear-gradient(90deg, #6fd6a0, #3a9a6c); }
+
+/* ---------- Fusión de objetos ---------- */
+.fuse { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; gap: 8px; margin-bottom: 6px; }
+.fuse .sub { margin: 0; }
+.frow { display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap; }
+.fplus { font-size: 20px; font-weight: 900; color: var(--text-3); }
+.fslot {
+  --rc: var(--line); position: relative; width: 66px; height: 66px; margin: 0; padding: 0; min-height: 0; border-radius: 16px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0;
+  background: var(--card); border: 2px dashed var(--line); box-shadow: none;
+}
+.fslot span { font-size: 28px; line-height: 1.1; color: var(--text-3); }
+.fslot small { font-size: 10px; font-weight: 800; color: var(--text-2); }
+.fslot.full { border: 2px solid var(--rc); background: #fff; cursor: pointer; }
+.fslot.full::after { content: "✕"; position: absolute; top: -6px; right: -6px; width: 18px; height: 18px; border-radius: 50%; font-size: 11px; line-height: 18px; color: #fff; background: var(--bad); }
+.fslot.res { border: 2px solid var(--rc); background: linear-gradient(160deg, #fff, color-mix(in srgb, var(--rc) 18%, #fff)); }
+.fslot.res span { color: var(--text); }
+#fuseGo { margin: 2px 0 0; }
+.fpick { cursor: pointer; }
+.fpick.missing { opacity: .45; }

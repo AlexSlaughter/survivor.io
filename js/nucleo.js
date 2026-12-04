@@ -8,7 +8,7 @@
  * global y se cargan en orden desde index.html; este es el primero.
  */
 
-const { WEAPONS, MAIN_WEAPONS, PASSIVES, ETYPES, SPAWNS, BOSSES, CHARS, MAPS, SHOP, RARITY, EQUIP_SLOTS, ITEMS, STAT_LABELS, ITEM_MAX, CHESTS, HARDCORE, RUN_CHESTS, ACHIEVEMENTS, MISSIONS, BESTIARY } = window.HN_DATA;
+const { WEAPONS, MAIN_WEAPONS, PASSIVES, ETYPES, SPAWNS, BOSSES, CHARS, MAPS, SHOP, RARITY, EQUIP_SLOTS, ITEMS, STAT_LABELS, ITEM_MAX, CHESTS, PETS, PET_MAX, HARDCORE, RUN_CHESTS, ACHIEVEMENTS, MISSIONS, BESTIARY } = window.HN_DATA;
 // Las armas principales se tratan como armas (suben de nivel en partida), pero no salen como armas nuevas ni evolucionan.
 for (const k in MAIN_WEAPONS) WEAPONS[k] = Object.assign({ main: true }, MAIN_WEAPONS[k]);
 const itemById = id => ITEMS.find(it => it.id === id);
@@ -184,7 +184,7 @@ function sanitizeCfg(c) {
 }
 const defaultSave = () => ({ gold: 0, up: {}, chars: ['marc'], char: 'marc', map: 'bosque', best: {}, wins: {}, sfx: true, music: true, t: 0, mode: 'solo', char2: 'marc', items: {}, equip: {}, comp1: true, eco2: true, ecoSeen: true, hard: false, endless: false, chests: {}, hwins: {}, cfg: defaultCfg(),
   st: {}, bk: {}, ach: {}, mis: { day: null, week: null },
-  stars: {}, starRw: {}, login: { d: '', n: 0 }, daily: { d: '', n: 0 }, bossRush: false, wk: null });
+  stars: {}, starRw: {}, login: { d: '', n: 0 }, daily: { d: '', n: 0 }, bossRush: false, wk: null, pets: {}, pet: '' });
 function loadSave() {
   let s = null;
   try { s = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch (e) { /* sin almacenamiento */ }
@@ -252,6 +252,8 @@ function sanitize(o) {
     if (v) d.stars[m.id] = (d.stars[m.id] || 0) | v;
   }
   d.starRw = sanitizeMasks(o.starRw);
+  d.pets = sanitizePets(o.pets);
+  d.pet = d.pets[o.pet] ? o.pet : '';
   d.login = sanitizeDayCount(o.login, 7);
   d.daily = sanitizeDayCount(o.daily, 999);
   // Guardados de antes del cambio de personajes y armas: se compensa una sola vez.
@@ -291,6 +293,15 @@ function sanitizeDayCount(o, max) {
   return { d, n: d ? Math.max(0, Math.min(max, Math.floor(+o.n) || 0)) : 0 };
 }
 const laterDay = (a, b) => (a.d !== b.d ? (a.d > b.d ? a : b) : { d: a.d, n: Math.max(a.n, b.n) });
+
+// Mascotas compradas: { id: nivel de 1 a PET_MAX }.
+function sanitizePets(o) {
+  const out = {};
+  for (const pt of PETS) { const l = Math.floor(+(o && o[pt.id]) || 0); if (l > 0) out[pt.id] = Math.min(PET_MAX, l); }
+  return out;
+}
+// Mascota de otro jugador (online): solo una que exista y con un nivel válido.
+const sanitizePet = o => (o && PETS.some(pt => pt.id === o.id) ? { id: o.id, lvl: Math.max(1, Math.min(PET_MAX, Math.floor(+o.lvl) || 1)) } : null);
 
 // Combina dos guardados: los desbloqueos se suman y el oro se toma del guardado más reciente.
 // Equipo válido: niveles entre 1 y el máximo, y solo objetos que se tienen en el hueco correcto.
@@ -348,6 +359,9 @@ function mergeSaves(a, b) {
   m.bk = maxCounts(a.bk, b.bk, BESTIARY.map(x => x.id));
   m.ach = Object.assign({}, a.ach, b.ach);
   m.mis = { day: mergeMis(a.mis && a.mis.day, b.mis && b.mis.day), week: mergeMis(a.mis && a.mis.week, b.mis && b.mis.week) };
+  m.pets = {};
+  for (const pt of PETS) { const l = Math.max((a.pets || {})[pt.id] || 0, (b.pets || {})[pt.id] || 0); if (l) m.pets[pt.id] = l; }
+  m.pet = m.pets[newer.pet] ? newer.pet : m.pets[a.pet] ? a.pet : '';
   m.stars = orMasks(a.stars || {}, b.stars || {});
   m.starRw = orMasks(a.starRw || {}, b.starRw || {});
   m.login = laterDay(a.login || { d: '', n: 0 }, b.login || { d: '', n: 0 });

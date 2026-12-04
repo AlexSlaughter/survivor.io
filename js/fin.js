@@ -58,12 +58,13 @@ const fmtNum = n => n >= 1e6 ? (n / 1e6).toFixed(1).replace('.', ',') + ' M' : n
 // Barras con el daño de cada arma (`ch`: personaje, para el nombre de su definitiva).
 function dmgHtml(rows, ch, title) {
   if (!Array.isArray(rows) || !rows.length) return '';
-  const clean = rows.filter(r => Array.isArray(r) && (WEAPONS[r[0]] || r[0] === 'ult' || PASSIVES[r[0]]) && Number.isFinite(+r[1]) && +r[1] > 0);
+  const clean = rows.filter(r => Array.isArray(r) && (WEAPONS[r[0]] || r[0] === 'ult' || PASSIVES[r[0]] || petDmgInfo(r[0])) && Number.isFinite(+r[1]) && +r[1] > 0);
   if (!clean.length) return '';
   const total = clean.reduce((a, r) => a + +r[1], 0), top = +clean[0][1];
   const rowsH = clean.map(([id, v, evo], i) => {
     let icon, name, kind;
-    if (id === 'ult') { icon = (ch && ch.ult && ch.ult.icon) || '🌟'; name = (ch && ch.ult && ch.ult.name) || 'Definitiva'; kind = 'ult'; }
+    if (petDmgInfo(id)) { const pi = petDmgInfo(id); icon = pi.icon; name = pi.name; kind = 'pet'; }
+    else if (id === 'ult') { icon = (ch && ch.ult && ch.ult.icon) || '🌟'; name = (ch && ch.ult && ch.ult.name) || 'Definitiva'; kind = 'ult'; }
     else if (WEAPONS[id]) { const d = WEAPONS[id]; icon = d.icon; name = evo && d.evoName ? d.evoName : d.name; kind = d.main ? 'main' : evo ? 'evo' : 'w'; }
     else { icon = PASSIVES[id].icon; name = PASSIVES[id].name; kind = 'p'; }
     const pct = Math.round(+v / total * 100);

@@ -531,6 +531,7 @@ function update(dt) {
     }
     DSRC = null;
   }
+  updatePets(dt);
   updateBullets(dt);
   updateUlts(dt);
   updateEBullets(dt);
