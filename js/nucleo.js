@@ -67,6 +67,8 @@ const LEGACY_ITEMS = {
   varita: ['Varita Arcana', 'comun'], cuchillas: ['Cuchillas Gemelas', 'raro'], disco_bronce: ['Disco de Bronce', 'raro'],
   brasero: ['Brasero de Mano', 'raro'], cetro: ['Cetro de Tormenta', 'epico'], filo_eclipse: ['Filo del Eclipse', 'legendario'],
 };
+// Precios de cuando se compraron esos objetos (no los actuales), para devolver lo mismo que costaron.
+const LEGACY_PRICE = { comun: 150, raro: 400, epico: 900, legendario: 2000 };
 function legacyRefund(o) {
   let gold = 0;
   const names = [];
@@ -75,7 +77,7 @@ function legacyRefund(o) {
   for (const id in LEGACY_ITEMS) {
     const lvl = Math.min(ITEM_MAX, Math.floor(+(o.items && o.items[id]) || 0));
     if (lvl <= 0) continue;
-    const price = RARITY[LEGACY_ITEMS[id][1]].price;
+    const price = LEGACY_PRICE[LEGACY_ITEMS[id][1]];
     let v = price;
     for (let k = 1; k < lvl; k++) v += Math.round(price * 0.4 * k);
     gold += v;
@@ -324,7 +326,8 @@ async function pullCloud(force) {
   }
 }
 const upLvl = id => S.up[id] || 0;
-const shopCost = it => Math.round(it.cost * (1 + upLvl(it.id) * 0.75));
+// Cada nivel de la tienda cuesta un 80% más que el anterior.
+const shopCost = it => Math.round(it.cost * 1.8 ** upLvl(it.id) / 10) * 10;
 const mapUnlocked = m => !m.unlock || (S.best[m.unlock.map] || 0) >= m.unlock.time;
 const mapById = id => MAPS.find(m => m.id === id) || MAPS[0];
 const charById = id => CHARS.find(c => c.id === id) || CHARS[0];

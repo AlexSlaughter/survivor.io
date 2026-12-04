@@ -115,11 +115,11 @@ Los personajes **solo cambian estadísticas**: el ataque principal lo da el arma
 | Personaje | Bonificaciones | Precio |
 |---|---|---|
 | ⚓ Marc, del Barco | Personaje inicial: ni suma ni resta nada | Gratis |
-| 🪣 Salim, el Inútil | -25% daño, -10% velocidad; +40% oro y +25% experiencia | 🪙 100 |
-| 😎 Alex, el Guapo | +40% recogida, +15% experiencia, +10% daño, +5% velocidad | 🪙 350 |
-| 🧢 Pol, el Flaco | +30% velocidad, -10% recarga, más pequeño; solo 60 de vida | 🪙 500 |
-| 🎩 Igor, el Alto | +20% área, +40% recogida, +5% velocidad, +20 vida; -10% daño y blanco grande | 🪙 550 |
-| 🪖 Iván, el Tanque | +80 vida, +2 armadura, +1 vida/s; -20% velocidad y más grande | 🪙 700 |
+| 🪣 Salim, el Inútil | -25% daño, -10% velocidad; +40% oro y +25% experiencia | 🪙 300 |
+| 😎 Alex, el Guapo | +40% recogida, +15% experiencia, +10% daño, +5% velocidad | 🪙 900 |
+| 🧢 Pol, el Flaco | +30% velocidad, -10% recarga, más pequeño; solo 60 de vida | 🪙 1400 |
+| 🎩 Igor, el Alto | +20% área, +40% recogida, +5% velocidad, +20 vida; -10% daño y blanco grande | 🪙 1600 |
+| 🪖 Iván, el Tanque | +80 vida, +2 armadura, +1 vida/s; -20% velocidad y más grande | 🪙 2200 |
 
 ### Equipo y cofres
 
@@ -154,7 +154,7 @@ En **📖 Catálogo** puedes ver todos los objetos, también los que aún no tie
 En la pantalla de selección, pulsa **💀 Hardcore** para activarlo (en online lo decide quien crea la sala). Se puede jugar en cualquier mapa y modo.
 
 - Enemigos con **+60% de vida** y **+50% de daño**, un 30% más numerosos, jefes un 50% más duros y **sin Renacer**.
-- Recompensa: **oro ×2,5** (se multiplica con el del mapa), un 35% de **🎁 Cofre de Plata** por cada jefe y, al ganar, un **👑 Cofre Legendario** (100% legendario), que no se puede comprar.
+- Recompensa: **oro ×1,8** (se multiplica con el del mapa), un 35% de **🎁 Cofre de Plata** por cada jefe y, al ganar, un **👑 Cofre Legendario** (100% legendario), que no se puede comprar.
 - Los mapas ganados en Hardcore muestran 💀.
 
 ### ♾️ Modo Sin Fin
@@ -211,16 +211,16 @@ Al pulsar **Jugar** aparece el **mapa de islas**: un carrusel con una isla flota
 | Mapa | Dificultad | Oro | Cómo se desbloquea |
 |---|---|---|---|
 | 🌲 Bosque Sombrío | Normal | ×1 | Disponible desde el principio |
-| 🏜️ Desierto Carmesí | +35% vida enemiga, más rápidos | ×1.5 | Sobrevive 5:00 en el Bosque |
-| ❄️ Cripta Helada | +80% vida enemiga, más rápidos | ×2.2 | Sobrevive 7:00 en el Desierto |
-| ⛏️ Mundo de Minecraft | +15% vida enemiga | ×1.25 | Sobrevive 3:00 en el Bosque |
-| 🍃 Aldea de Konoha | +30% vida enemiga, más rápidos | ×1.45 | Sobrevive 5:00 en Minecraft |
-| 🍄 Reino Champiñón | +50% vida enemiga, más rápidos | ×1.7 | Sobrevive 5:00 en Konoha |
-| 🔮 Grieta del Invocador | +100% vida enemiga, más rápidos | ×2.6 | Sobrevive 5:00 en la Cripta |
-| 🧛 Castillo Vampiro | +60% vida enemiga, más rápidos | ×1.9 | Sobrevive 5:00 en la Cripta |
-| 🐙 Abismo Marino | +75% vida enemiga | ×2.1 | Sobrevive 5:00 en el Castillo |
-| 🌋 Volcán Infernal | +120% vida enemiga, más rápidos | ×2.9 | Sobrevive 5:00 en la Grieta |
-| 🚀 Base Lunar | +150% vida enemiga, mucho más rápidos | ×3.3 | Sobrevive 7:00 en el Volcán |
+| 🏜️ Desierto Carmesí | +35% vida enemiga, más rápidos | ×1.25 | Sobrevive 5:00 en el Bosque |
+| ❄️ Cripta Helada | +80% vida enemiga, más rápidos | ×1.6 | Sobrevive 7:00 en el Desierto |
+| ⛏️ Mundo de Minecraft | +15% vida enemiga | ×1.1 | Sobrevive 3:00 en el Bosque |
+| 🍃 Aldea de Konoha | +30% vida enemiga, más rápidos | ×1.2 | Sobrevive 5:00 en Minecraft |
+| 🍄 Reino Champiñón | +50% vida enemiga, más rápidos | ×1.35 | Sobrevive 5:00 en Konoha |
+| 🔮 Grieta del Invocador | +100% vida enemiga, más rápidos | ×1.75 | Sobrevive 5:00 en la Cripta |
+| 🧛 Castillo Vampiro | +60% vida enemiga, más rápidos | ×1.45 | Sobrevive 5:00 en la Cripta |
+| 🐙 Abismo Marino | +75% vida enemiga | ×1.55 | Sobrevive 5:00 en el Castillo |
+| 🌋 Volcán Infernal | +120% vida enemiga, más rápidos | ×1.85 | Sobrevive 5:00 en la Grieta |
+| 🚀 Base Lunar | +150% vida enemiga, mucho más rápidos | ×2 | Sobrevive 7:00 en el Volcán |
 
 #### ☠️ Mapas de pesadilla
 
@@ -228,15 +228,17 @@ Para cuando tienes las mejoras al máximo. Además de más vida, sus enemigos **
 
 | Mapa | Vida | Daño | Enemigos | Oro | Desbloqueo |
 |---|---|---|---|---|---|
-| 🌆 Ciudad de Neón | +220% | +25% | +10% | ×4 | Sobrevive 7:00 en la Base Lunar |
-| 🐸 Pantano Maldito | +300% | +40% | +20% | ×5 | Sobrevive 7:00 en la Ciudad de Neón |
-| ⚡ Llanura de la Tormenta | +400% | +60% | +30% | ×6.2 | Sobrevive 8:00 en el Pantano |
-| 🌌 Vacío Estelar | +530% | +85% | +40% | ×7.8 | Sobrevive 9:00 en la Tormenta |
-| ☄️ Trono del Caos | +700% | +120% | +50% | ×10 | Sobrevive 10:00 en el Vacío |
+| 🌆 Ciudad de Neón | +220% | +25% | +10% | ×2.3 | Sobrevive 7:00 en la Base Lunar |
+| 🐸 Pantano Maldito | +300% | +40% | +20% | ×2.6 | Sobrevive 7:00 en la Ciudad de Neón |
+| ⚡ Llanura de la Tormenta | +400% | +60% | +30% | ×3 | Sobrevive 8:00 en el Pantano |
+| 🌌 Vacío Estelar | +530% | +85% | +40% | ×3.4 | Sobrevive 9:00 en la Tormenta |
+| ☄️ Trono del Caos | +700% | +120% | +50% | ×4 | Sobrevive 10:00 en el Vacío |
 
 ### Tienda
 
 Al terminar cada partida ganas oro: las monedas recogidas, más un extra por tiempo y por jefes derrotados, multiplicado por el mapa. En la **tienda** compras mejoras permanentes: Poder, Vitalidad, Armadura, Agilidad, Celeridad, Magnetismo, Sabiduría (experiencia), Codicia (oro), **Visión** (una cuarta opción al subir de nivel) y **Renacer** (revives una vez por partida). El progreso se guarda en el navegador.
+
+**Equilibrio económico:** cada nivel de la tienda cuesta un 80% más que el anterior, y mejorar objetos sale cada vez más caro (del Nv. 4 al 5 cuesta casi tres veces el precio de su rareza). Los extras de oro (Codicia, objetos y personaje) como mucho **doblan** lo que ganas en una partida. Completar la tienda cuesta unos 28.500 de oro, y llevar todo el equipo al máximo bastante más: es un objetivo a largo plazo.
 
 ### Cuentas y guardado del progreso
 

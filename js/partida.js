@@ -58,7 +58,7 @@ function makePlayer(ch, idx, x, up = S.up, gear = null) {
   s.cd *= Math.pow(0.97, ul('recarga'));
   s.magnet += 0.10 * ul('magnetismo');
   s.xp += 0.08 * ul('sabiduria');
-  s.gold += 0.10 * ul('codicia');
+  s.gold += 0.06 * ul('codicia');
   // Equipo
   const g = gearStats(gear), q = g.st;
   p.maxHp += q.hp || 0; s.armor += q.armor || 0; s.speed += q.speed || 0; s.dmg += q.dmg || 0;

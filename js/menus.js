@@ -479,7 +479,8 @@ function filterBar(catalog, shown, total) {
   bar.appendChild(n);
   return bar;
 }
-const upCost = (it, lvl) => Math.round(RARITY[it.rarity].price * 0.4 * lvl);
+// Mejorar un objeto cuesta cada vez más (del nivel 4 al 5: ×2,8 del precio de su rareza).
+const upCost = (it, lvl) => Math.round(RARITY[it.rarity].price * 0.4 * lvl ** 1.5 / 10) * 10;
 function fmtStats(stats, lvl) {
   return Object.keys(stats).map(k => `${STAT_LABELS[k][1](itemValue(stats[k], lvl))} ${STAT_LABELS[k][0]}`).join(' · ');
 }
@@ -647,7 +648,7 @@ function grantItem(it) {
   S.st.chests = (S.st.chests || 0) + 1;
   const had = S.items[it.id] || 0;
   if (had >= ITEM_MAX) {
-    const gold = Math.round(RARITY[it.rarity].price * 0.25);
+    const gold = Math.round(RARITY[it.rarity].price * 0.15 / 10) * 10;
     S.gold += gold;
     return { kind: 'gold', gold };
   }

@@ -317,35 +317,35 @@ window.HN_DATA = {
       ult: { id: 'kraken', name: 'Furia del Kraken', icon: '🐙', desc: 'Ocho tentáculos gigantes salen del suelo y aplastan todo a tu alrededor.' },
     },
     {
-      id: 'salim', name: 'Salim', title: 'el Inútil', cost: 100,
+      id: 'salim', name: 'Salim', title: 'el Inútil', cost: 300,
       desc: '-25% daño, -10% velocidad. La suerte del inútil: +40% oro y +25% experiencia.',
       mods: { dmg: -0.25, speed: -0.10, gold: 0.40, xp: 0.25 },
       body: '#d9b48a', hood: '#9aa3ad', cloak: '#5b4a3a', acc: 'bucket',
       ult: { id: 'jackpot', name: '¡Premio Gordo!', icon: '🎰', desc: 'Sale el 7-7-7: llueven monedas gigantes por toda la pantalla y recoges oro extra.' },
     },
     {
-      id: 'alex', name: 'Alex', title: 'el Guapo', cost: 350,
+      id: 'alex', name: 'Alex', title: 'el Guapo', cost: 900,
       desc: 'Tan guapo que todo va hacia él: +40% recogida y +15% experiencia. Además, +10% daño y +5% velocidad.',
       mods: { magnet: 0.40, xp: 0.15, dmg: 0.10, speed: 0.05 },
       body: '#f1c27d', hood: '#f2cf5b', cloak: '#1f3a93', acc: 'cool',
       ult: { id: 'charm', name: 'Belleza Cegadora', icon: '💖', desc: 'Un destello tan guapo que daña a todos los enemigos de la pantalla; los que sobreviven se enamoran 5 s y huyen de ti sin atacarte.' },
     },
     {
-      id: 'pol', name: 'Pol', title: 'el Flaco', cost: 500,
+      id: 'pol', name: 'Pol', title: 'el Flaco', cost: 1400,
       desc: '+30% velocidad, -10% recarga y difícil de alcanzar, pero solo 60 de vida.',
       mods: { hp: -40, speed: 0.30, cd: 0.90, size: 0.75 },
       body: '#ffe0b8', hood: '#2bd4a0', cloak: '#1d5c4a', acc: 'cap', wide: 0.7,
       ult: { id: 'blitz', name: 'Relámpago Fantasma', icon: '⚡', desc: 'Tu fantasma cruza la pantalla en zigzag a la velocidad del rayo, atravesando enemigos.' },
     },
     {
-      id: 'igor', name: 'Igor', title: 'el Alto', cost: 550,
+      id: 'igor', name: 'Igor', title: 'el Alto', cost: 1600,
       desc: 'Llega a todo: +20% área, +40% recogida, +5% velocidad y +20 vida. Torpe (-10% daño) y es un blanco grande.',
       mods: { area: 0.20, magnet: 0.40, speed: 0.05, hp: 20, dmg: -0.10, size: 1.15 },
       body: '#c8e6c9', hood: '#2b2d42', cloak: '#4a3f6b', acc: 'tophat', wide: 0.75, tall: 1.45,
       ult: { id: 'hole', name: 'Chistera Abismal', icon: '🎩', desc: 'De tu chistera sale un agujero negro que se traga a la horda y luego estalla.' },
     },
     {
-      id: 'ivan', name: 'Iván', title: 'el Tanque', cost: 700,
+      id: 'ivan', name: 'Iván', title: 'el Tanque', cost: 2200,
       desc: '+80 vida, +2 armadura, +1 vida/s. Lento (-20%) y grande: le dan más fácil.',
       mods: { hp: 80, armor: 2, regen: 1, speed: -0.20, size: 1.3 },
       body: '#e0a46b', hood: '#7b8794', cloak: '#3a2a1a', acc: 'viking', wide: 1.15,
@@ -364,61 +364,61 @@ window.HN_DATA = {
       id: 'desierto', name: 'Desierto Carmesí', emoji: '🏜️', desc: 'Arenas ardientes llenas de huesos.',
       bg: '#170d0b', grid: '#2a1913', accent: '#a8452a', decor: ['cactus', 'bones', 'rock'],
       colors: { slime: '#e0a84d', murcielago: '#ff7a5c', espectro: '#ffd3a0', bruto: '#c43d2f' },
-      hp: 1.35, speed: 1.05, gold: 1.5, unlock: { map: 'bosque', time: 300 },
+      hp: 1.35, speed: 1.05, gold: 1.25, unlock: { map: 'bosque', time: 300 },
     },
     {
       id: 'cripta', name: 'Cripta Helada', emoji: '❄️', desc: 'Un mausoleo congelado. Solo para veteranos.',
       bg: '#08121d', grid: '#122436', accent: '#2f7fb5', decor: ['crystal', 'tomb', 'snow'],
       colors: { slime: '#7fe0ff', murcielago: '#b0c4ff', espectro: '#e6f7ff', bruto: '#5a7dff' },
-      hp: 1.8, speed: 1.12, gold: 2.2, unlock: { map: 'desierto', time: 420 },
+      hp: 1.8, speed: 1.12, gold: 1.6, unlock: { map: 'desierto', time: 420 },
     },
     {
       id: 'bloques', name: 'Mundo de Minecraft', emoji: '⛏️', desc: 'Todo está hecho de cubos, y los enemigos parecen creepers y zombis.',
       bg: '#0b100d', grid: '#152019', accent: '#2f6b3a', decor: ['block', 'grassblock', 'ore'],
       colors: { slime: '#6fdc7a', murcielago: '#9a86e8', espectro: '#c7d3e6', bruto: '#58b06a' },
-      hp: 1.15, speed: 1.0, gold: 1.25, unlock: { map: 'bosque', time: 180 },
+      hp: 1.15, speed: 1.0, gold: 1.1, unlock: { map: 'bosque', time: 180 },
     },
     {
       id: 'aldea', name: 'Aldea de Konoha', emoji: '🍃', desc: 'La aldea oculta de la Hoja, de Naruto.',
       bg: '#0c120f', grid: '#18241c', accent: '#b5652a', decor: ['leaf', 'kunai', 'spiral'],
       colors: { slime: '#ffb072', murcielago: '#7f8cff', espectro: '#bfe3f0', bruto: '#d98a6a' },
-      hp: 1.3, speed: 1.08, gold: 1.45, unlock: { map: 'bloques', time: 300 },
+      hp: 1.3, speed: 1.08, gold: 1.2, unlock: { map: 'bloques', time: 300 },
     },
     {
       id: 'champi', name: 'Reino Champiñón', emoji: '🍄', desc: 'Tuberías, champiñones y bloques con interrogante, como en Super Mario.',
       bg: '#0b0f22', grid: '#171e3e', accent: '#a83a5a', decor: ['pipe', 'mushroom', 'qblock'],
       colors: { slime: '#d39a6a', murcielago: '#ff7a9a', espectro: '#eef0ff', bruto: '#6fdc7a' },
-      hp: 1.5, speed: 1.08, gold: 1.7, unlock: { map: 'aldea', time: 300 },
+      hp: 1.5, speed: 1.08, gold: 1.35, unlock: { map: 'aldea', time: 300 },
     },
     {
       id: 'grieta', name: 'Grieta del Invocador', emoji: '🔮', desc: 'El campo de batalla de League of Legends.',
       bg: '#0a1116', grid: '#14242b', accent: '#1f8fa0', decor: ['rune', 'crystal', 'brush'],
       colors: { slime: '#6fd6ff', murcielago: '#c08cff', espectro: '#9ff0ee', bruto: '#ff7a6b' },
-      hp: 2.0, speed: 1.12, gold: 2.6, unlock: { map: 'cripta', time: 300 },
+      hp: 2.0, speed: 1.12, gold: 1.75, unlock: { map: 'cripta', time: 300 },
     },
     {
       id: 'castillo', name: 'Castillo Vampiro', emoji: '🧛', desc: 'Salones de piedra, ataúdes y velas que nunca se apagan.',
       bg: '#120a12', grid: '#24131f', accent: '#8a1f3a', decor: ['candle', 'coffin', 'window'], ambient: 'bats',
       colors: { slime: '#c2405a', murcielago: '#9a3a5a', espectro: '#f0d8e4', bruto: '#6a5a8a' },
-      hp: 1.6, speed: 1.1, gold: 1.9, unlock: { map: 'cripta', time: 300 },
+      hp: 1.6, speed: 1.1, gold: 1.45, unlock: { map: 'cripta', time: 300 },
     },
     {
       id: 'abismo', name: 'Abismo Marino', emoji: '🐙', desc: 'El fondo del mar: corales que brillan, algas y burbujas.',
       bg: '#061522', grid: '#0c2536', accent: '#1f7a9a', decor: ['coral', 'seaweed', 'shell'], ambient: 'bubbles',
       colors: { slime: '#4fd6c8', murcielago: '#ff8f6b', espectro: '#a8e8ff', bruto: '#5a8adf' },
-      hp: 1.75, speed: 1.05, gold: 2.1, unlock: { map: 'castillo', time: 300 },
+      hp: 1.75, speed: 1.05, gold: 1.55, unlock: { map: 'castillo', time: 300 },
     },
     {
       id: 'volcan', name: 'Volcán Infernal', emoji: '🌋', desc: 'Ríos de lava, ceniza en el aire y rocas al rojo vivo.',
       bg: '#160806', grid: '#2a110a', accent: '#c2410c', decor: ['lava', 'basalt', 'skull'], ambient: 'embers',
       colors: { slime: '#ff7a2f', murcielago: '#ffb347', espectro: '#ffd9a0', bruto: '#a83226' },
-      hp: 2.2, speed: 1.15, gold: 2.9, unlock: { map: 'grieta', time: 300 },
+      hp: 2.2, speed: 1.15, gold: 1.85, unlock: { map: 'grieta', time: 300 },
     },
     {
       id: 'luna', name: 'Base Lunar', emoji: '🚀', desc: 'Cráteres, antenas y la Tierra en el cielo. Sin gravedad para los débiles.',
       bg: '#0b0d14', grid: '#1a1e2c', accent: '#5a6aa8', decor: ['crater', 'antenna', 'flag'], ambient: 'stars',
       colors: { slime: '#9fe870', murcielago: '#b0b8d8', espectro: '#7ff0ff', bruto: '#c0c6d8' },
-      hp: 2.5, speed: 1.18, gold: 3.3, unlock: { map: 'volcan', time: 420 },
+      hp: 2.5, speed: 1.18, gold: 2, unlock: { map: 'volcan', time: 420 },
     },
     // ---------- Mapas de pesadilla: para cuando tienes las mejoras al máximo ----------
     // dmg: daño de los enemigos (×). rate: cuántos enemigos aparecen (×). Sin ellos valen 1.
@@ -426,31 +426,31 @@ window.HN_DATA = {
       id: 'neon', name: 'Ciudad de Neón', emoji: '🌆', desc: 'Calles empapadas bajo letreros que zumban. La horda no duerme.',
       bg: '#0a0a18', grid: '#1a1636', accent: '#d03a9a', decor: ['neon', 'vent', 'puddle'], ambient: 'rain',
       colors: { slime: '#3af0d0', murcielago: '#ff4fb8', espectro: '#9a8cff', bruto: '#ffd23a' },
-      hp: 3.2, speed: 1.2, dmg: 1.25, rate: 1.1, gold: 4, unlock: { map: 'luna', time: 420 },
+      hp: 3.2, speed: 1.2, dmg: 1.25, rate: 1.1, gold: 2.3, unlock: { map: 'luna', time: 420 },
     },
     {
       id: 'pantano', name: 'Pantano Maldito', emoji: '🐸', desc: 'Niebla, juncos y luciérnagas. Lo que sale del lodo no tiene prisa por morir.',
       bg: '#0a120c', grid: '#16261a', accent: '#5a8a2a', decor: ['reed', 'lily', 'bog'], ambient: 'fireflies',
       colors: { slime: '#9ad04a', murcielago: '#6a8a5a', espectro: '#c8f0a0', bruto: '#8a6a3a' },
-      hp: 4, speed: 1.22, dmg: 1.4, rate: 1.2, gold: 5, unlock: { map: 'neon', time: 420 },
+      hp: 4, speed: 1.22, dmg: 1.4, rate: 1.2, gold: 2.6, unlock: { map: 'neon', time: 420 },
     },
     {
       id: 'tormenta', name: 'Llanura de la Tormenta', emoji: '⚡', desc: 'Rayos sin descanso y tierra calcinada. Cada paso es una pelea.',
       bg: '#0c0e16', grid: '#1c2132', accent: '#4a6ad8', decor: ['scorch', 'rod', 'shard'], ambient: 'lightning',
       colors: { slime: '#7ad0ff', murcielago: '#ffe45a', espectro: '#d8e8ff', bruto: '#6a7aff' },
-      hp: 5, speed: 1.26, dmg: 1.6, rate: 1.3, gold: 6.2, unlock: { map: 'pantano', time: 480 },
+      hp: 5, speed: 1.26, dmg: 1.6, rate: 1.3, gold: 3, unlock: { map: 'pantano', time: 480 },
     },
     {
       id: 'vacio', name: 'Vacío Estelar', emoji: '🌌', desc: 'Islas de roca flotando entre las estrellas. Aquí la horda nace del vacío.',
       bg: '#07051a', grid: '#17123a', accent: '#7a3ad8', decor: ['rift', 'obelisk', 'starshard'], ambient: 'motes',
       colors: { slime: '#c86aff', murcielago: '#5ae0ff', espectro: '#ffffff', bruto: '#ff5ad0' },
-      hp: 6.3, speed: 1.3, dmg: 1.85, rate: 1.4, gold: 7.8, unlock: { map: 'tormenta', time: 540 },
+      hp: 6.3, speed: 1.3, dmg: 1.85, rate: 1.4, gold: 3.4, unlock: { map: 'tormenta', time: 540 },
     },
     {
       id: 'caos', name: 'Trono del Caos', emoji: '☄️', desc: 'El fin del mundo. Si lo ganas, nada te queda por demostrar.',
       bg: '#120406', grid: '#2a0a10', accent: '#d81f2a', decor: ['chain', 'pillar', 'lava'], ambient: 'ash',
       colors: { slime: '#ff3a3a', murcielago: '#ff7a2a', espectro: '#ffb0a0', bruto: '#ffd23a' },
-      hp: 8, speed: 1.35, dmg: 2.2, rate: 1.5, gold: 10, unlock: { map: 'vacio', time: 600 },
+      hp: 8, speed: 1.35, dmg: 2.2, rate: 1.5, gold: 4, unlock: { map: 'vacio', time: 600 },
     },
   ],
 
@@ -458,10 +458,10 @@ window.HN_DATA = {
   // Cada objeto da bonificaciones (valor a nivel 1); suben un 50% del valor base por nivel hasta el 5.
   // Las armas equipadas sustituyen al arma inicial del personaje.
   RARITY: {
-    comun:      { name: 'Común',      color: '#8e8aa8', price: 150,  w: 50 },
-    raro:       { name: 'Raro',       color: '#4f9fd1', price: 400,  w: 30 },
-    epico:      { name: 'Épico',      color: '#9a74e0', price: 900,  w: 15 },
-    legendario: { name: 'Legendario', color: '#c99a2e', price: 2000, w: 5 },
+    comun:      { name: 'Común',      color: '#8e8aa8', price: 250,  w: 50 },
+    raro:       { name: 'Raro',       color: '#4f9fd1', price: 650,  w: 30 },
+    epico:      { name: 'Épico',      color: '#9a74e0', price: 1400,  w: 15 },
+    legendario: { name: 'Legendario', color: '#c99a2e', price: 3000, w: 5 },
   },
   EQUIP_SLOTS: [
     { id: 'arma',    name: 'Arma',    icon: '⚔️' },
@@ -559,16 +559,16 @@ window.HN_DATA = {
   ITEM_MAX: 5,
   // Cofres de la ruleta: probabilidad (en %) de cada rareza.
   CHESTS: [
-    { id: 'madera', name: 'Cofre de Madera', icon: '📦', price: 200,  rates: { comun: 69.5, raro: 25, epico: 5, legendario: 0.5 } },
-    { id: 'plata',  name: 'Cofre de Plata',  icon: '🎁', price: 600,  rates: { comun: 30, raro: 50, epico: 17, legendario: 3 } },
-    { id: 'oro',    name: 'Cofre Dorado',    icon: '💰', price: 1500, rates: { comun: 0,  raro: 40, epico: 45, legendario: 15 } },
+    { id: 'madera', name: 'Cofre de Madera', icon: '📦', price: 300,  rates: { comun: 69.5, raro: 25, epico: 5, legendario: 0.5 } },
+    { id: 'plata',  name: 'Cofre de Plata',  icon: '🎁', price: 900,  rates: { comun: 30, raro: 50, epico: 17, legendario: 3 } },
+    { id: 'oro',    name: 'Cofre Dorado',    icon: '💰', price: 2200, rates: { comun: 0,  raro: 40, epico: 45, legendario: 15 } },
     // No se vende: solo se gana al completar una partida en modo Hardcore.
     { id: 'leyenda', name: 'Cofre Legendario', icon: '👑', price: 0, hardOnly: true, rates: { comun: 0, raro: 0, epico: 0, legendario: 100 } },
   ],
 
   // Modo Hardcore: enemigos y jefes mucho más duros, sin Renacer, a cambio de mucho más oro
   // y de cofres mejores (Plata por jefe y el Cofre Legendario al ganar).
-  HARDCORE: { hp: 1.6, dmg: 1.5, rate: 1.3, boss: 1.5, gold: 2.5 },
+  HARDCORE: { hp: 1.6, dmg: 1.5, rate: 1.3, boss: 1.5, gold: 1.8 },
   // Cofres que se ganan jugando (en vez de objetos sueltos): probabilidad por jefe derrotado
   // y cofre seguro al ganar la partida.
   RUN_CHESTS: {
@@ -577,16 +577,16 @@ window.HN_DATA = {
   },
 
   SHOP: [
-    { id: 'poder',       name: 'Poder',      icon: '⚔️', desc: '+5% de daño',                  max: 5, cost: 60 },
-    { id: 'vida',        name: 'Vitalidad',  icon: '❤️', desc: '+10 vida máxima',              max: 5, cost: 50 },
-    { id: 'armadura',    name: 'Armadura',   icon: '🛡️', desc: '-1 daño recibido',             max: 3, cost: 120 },
-    { id: 'agilidad',    name: 'Agilidad',   icon: '👟', desc: '+4% velocidad',                max: 5, cost: 50 },
-    { id: 'recarga',     name: 'Celeridad',  icon: '⏱️', desc: '-3% tiempo de recarga',        max: 5, cost: 80 },
-    { id: 'magnetismo',  name: 'Magnetismo', icon: '🧲', desc: '+10% radio de recogida',       max: 5, cost: 40 },
-    { id: 'sabiduria',   name: 'Sabiduría',  icon: '📖', desc: '+8% experiencia',              max: 5, cost: 70 },
-    { id: 'codicia',     name: 'Codicia',    icon: '🪙', desc: '+10% oro obtenido',            max: 5, cost: 60 },
-    { id: 'vision',      name: 'Visión',     icon: '🔮', desc: '+1 opción al subir de nivel',  max: 1, cost: 400 },
-    { id: 'renacer',     name: 'Renacer',    icon: '🕊️', desc: 'Revive una vez por partida',   max: 1, cost: 500 },
+    { id: 'poder',       name: 'Poder',      icon: '⚔️', desc: '+5% de daño',                  max: 5, cost: 150 },
+    { id: 'vida',        name: 'Vitalidad',  icon: '❤️', desc: '+10 vida máxima',              max: 5, cost: 120 },
+    { id: 'armadura',    name: 'Armadura',   icon: '🛡️', desc: '-1 daño recibido',             max: 3, cost: 300 },
+    { id: 'agilidad',    name: 'Agilidad',   icon: '👟', desc: '+4% velocidad',                max: 5, cost: 120 },
+    { id: 'recarga',     name: 'Celeridad',  icon: '⏱️', desc: '-3% tiempo de recarga',        max: 5, cost: 200 },
+    { id: 'magnetismo',  name: 'Magnetismo', icon: '🧲', desc: '+10% radio de recogida',       max: 5, cost: 100 },
+    { id: 'sabiduria',   name: 'Sabiduría',  icon: '📖', desc: '+8% experiencia',              max: 5, cost: 170 },
+    { id: 'codicia',     name: 'Codicia',    icon: '🪙', desc: '+6% oro obtenido',              max: 5, cost: 180 },
+    { id: 'vision',      name: 'Visión',     icon: '🔮', desc: '+1 opción al subir de nivel',  max: 1, cost: 1500 },
+    { id: 'renacer',     name: 'Renacer',    icon: '🕊️', desc: 'Revive una vez por partida',   max: 1, cost: 2000 },
   ],
 };
 
