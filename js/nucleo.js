@@ -184,7 +184,7 @@ function sanitizeCfg(c) {
 }
 const defaultSave = () => ({ gold: 0, up: {}, chars: ['marc'], char: 'marc', map: 'bosque', best: {}, wins: {}, sfx: true, music: true, t: 0, mode: 'solo', char2: 'marc', items: {}, equip: {}, comp1: true, eco2: true, ecoSeen: true, hard: false, endless: false, chests: {}, hwins: {}, cfg: defaultCfg(),
   st: {}, bk: {}, ach: {}, mis: { day: null, week: null },
-  stars: {}, starRw: {}, login: { d: '', n: 0 }, daily: { d: '', n: 0 }, bossRush: false, wk: null, pets: {}, pet: '' });
+  stars: {}, starRw: {}, login: { d: '', n: 0 }, daily: { d: '', n: 0 }, bossRush: false, wk: null, pets: {}, pet: '', fused: {} });
 function loadSave() {
   let s = null;
   try { s = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch (e) { /* sin almacenamiento */ }
@@ -245,6 +245,7 @@ function sanitize(o) {
   d.cfg = sanitizeCfg(o.cfg);
   d.t = Number.isFinite(+o.t) ? +o.t : 0;
   Object.assign(d, sanitizeGear(o.items, o.equip));
+  d.fused = sanitizeCounts(o.fused, ITEMS.map(it => it.id));
   // Estrellas: además de las guardadas, las que ya se ganaron antes de que existieran.
   d.stars = sanitizeMasks(o.stars);
   for (const m of MAPS) {
@@ -373,8 +374,17 @@ function mergeSaves(a, b) {
   const wa = a.wk, wb = b.wk;
   m.wk = !wa || !wb ? wa || wb || null : wa.k !== wb.k ? (wa.k > wb.k ? wa : wb) : { k: wa.k, done: wa.done || wb.done, best: Math.max(wa.best, wb.best) };
   m.t = Math.max(a.t || 0, b.t || 0);
-  m.items = {};
-  for (const it of ITEMS) { const l = Math.max(a.items[it.id] || 0, b.items[it.id] || 0); if (l) m.items[it.id] = l; }
+  // Objetos: cada uno lleva la cuenta de las veces que se ha gastado en una fusión. Si un guardado
+  // lo ha gastado más veces, su copia es la buena (aunque ya no lo tenga) y así la otra no lo devuelve.
+  // Con la misma cuenta, se queda el nivel más alto.
+  m.items = {}; m.fused = {};
+  const fa = a.fused || {}, fb = b.fused || {};
+  for (const it of ITEMS) {
+    const ca = fa[it.id] || 0, cb = fb[it.id] || 0, la = a.items[it.id] || 0, lb = b.items[it.id] || 0;
+    const l = ca > cb ? la : cb > ca ? lb : Math.max(la, lb);
+    if (l) m.items[it.id] = l;
+    if (ca || cb) m.fused[it.id] = Math.max(ca, cb);
+  }
   m.equip = sanitizeGear(m.items, Object.keys(a.equip).length ? a.equip : b.equip).equip;
   if (!m.chars.includes(m.char)) m.char = 'marc';
   if (!m.chars.includes(m.char2)) m.char2 = 'marc';

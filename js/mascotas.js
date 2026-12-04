@@ -174,7 +174,8 @@ function doFuse() {
   if (S.gold < cost) { eqMsg('No tienes oro suficiente para fusionar.', true); Sound.play('error'); return; }
   S.gold -= cost;
   const lvl = Math.max(1, Math.min(...its.map(it => S.items[it.id])));
-  for (const it of its) { delete S.items[it.id]; for (const k in S.equip) if (S.equip[k] === it.id) delete S.equip[k]; }
+  if (!S.fused) S.fused = {};
+  for (const it of its) { delete S.items[it.id]; S.fused[it.id] = (S.fused[it.id] || 0) + 1; for (const k in S.equip) if (S.equip[k] === it.id) delete S.equip[k]; }
   fuseSel.length = 0;
   // Premio: uno al azar de la rareza siguiente (antes los que aún no tienes).
   const cands = ITEMS.filter(it => it.rarity === next), fresh = cands.filter(it => !S.items[it.id]);
