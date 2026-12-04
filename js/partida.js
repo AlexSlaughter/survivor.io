@@ -105,6 +105,8 @@ function newGame(online) {
     G.diffHp *= HARDCORE.hp; G.diffRate *= HARDCORE.rate; G.diffBoss *= HARDCORE.boss; G.dmgMul = HARDCORE.dmg;
     for (const p of players) p.revives = 0;
   }
+  // Mapas de pesadilla: sus enemigos pegan más y salen más a menudo.
+  G.dmgMul *= map.dmg || 1; G.diffRate *= map.rate || 1;
   for (const p of players) addWeapon(p, p.startWeapon, p.startWeaponLvl);
 }
 

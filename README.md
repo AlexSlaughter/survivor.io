@@ -222,6 +222,18 @@ Al pulsar **Jugar** aparece el **mapa de islas**: un carrusel con una isla flota
 | 🌋 Volcán Infernal | +120% vida enemiga, más rápidos | ×2.9 | Sobrevive 5:00 en la Grieta |
 | 🚀 Base Lunar | +150% vida enemiga, mucho más rápidos | ×3.3 | Sobrevive 7:00 en el Volcán |
 
+#### ☠️ Mapas de pesadilla
+
+Para cuando tienes las mejoras al máximo. Además de más vida, sus enemigos **pegan más** y **salen más a menudo** (campos `dmg` y `rate` del mapa en `data.js`). En la selección aparecen aparte, al final, marcados con calaveras.
+
+| Mapa | Vida | Daño | Enemigos | Oro | Desbloqueo |
+|---|---|---|---|---|---|
+| 🌆 Ciudad de Neón | +220% | +25% | +10% | ×4 | Sobrevive 7:00 en la Base Lunar |
+| 🐸 Pantano Maldito | +300% | +40% | +20% | ×5 | Sobrevive 7:00 en la Ciudad de Neón |
+| ⚡ Llanura de la Tormenta | +400% | +60% | +30% | ×6.2 | Sobrevive 8:00 en el Pantano |
+| 🌌 Vacío Estelar | +530% | +85% | +40% | ×7.8 | Sobrevive 9:00 en la Tormenta |
+| ☄️ Trono del Caos | +700% | +120% | +50% | ×10 | Sobrevive 10:00 en el Vacío |
+
 ### Tienda
 
 Al terminar cada partida ganas oro: las monedas recogidas, más un extra por tiempo y por jefes derrotados, multiplicado por el mapa. En la **tienda** compras mejoras permanentes: Poder, Vitalidad, Armadura, Agilidad, Celeridad, Magnetismo, Sabiduría (experiencia), Codicia (oro), **Visión** (una cuarta opción al subir de nivel) y **Renacer** (revives una vez por partida). El progreso se guarda en el navegador.

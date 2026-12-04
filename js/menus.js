@@ -252,10 +252,11 @@ function islandArt(m) {
   return src;
 }
 
-// Orden de los capítulos: primero los mapas que no piden nada y luego según su cadena de desbloqueo.
+// Orden de los capítulos: de más fácil a más difícil (vida extra de los enemigos);
+// los mapas de pesadilla (con daño extra) van al final, igual que en la lista de mapas.
+const isNightmare = m => (m.dmg || 1) > 1;
 function worldOrder() {
-  const depth = m => (m.unlock ? 1 + depth(mapById(m.unlock.map)) : 0);
-  return MAPS.map((m, i) => ({ m, i, d: depth(m) })).sort((a, b) => a.d - b.d || a.i - b.i).map(o => o.m);
+  return [...MAPS].sort((a, b) => isNightmare(a) - isNightmare(b) || a.hp - b.hp);
 }
 const W_STATE = { list: [], idx: 0, raf: 0, drag: null, moved: false };
 
@@ -267,7 +268,7 @@ function openWorlds() {
   list.forEach((m, i) => {
     const open = mapUnlocked(m);
     const sl = document.createElement('div');
-    sl.className = 'wslide' + (open ? '' : ' locked') + (S.wins[m.id] ? ' won' : '');
+    sl.className = 'wslide' + (isNightmare(m) ? ' nightmare' : '') + (open ? '' : ' locked') + (S.wins[m.id] ? ' won' : '');
     sl.dataset.i = i;
     const art = islandArt(m);
     const c = document.createElement('canvas');
@@ -296,7 +297,7 @@ function slideLeft(i) {
 }
 function goWorld(i, smooth = true) {
   i = Math.max(0, Math.min(W_STATE.list.length - 1, i));
-  $('wTrack').scrollTo({ left: slideLeft(i), behavior: smooth ? 'smooth' : 'auto' });
+  $('wTrack').scrollTo({ left: slideLeft(i), behavior: smooth ? 'smooth' : 'instant' });
 }
 // Escala y transparencia de cada isla según lo cerca que esté del centro; datos de la isla central.
 function updateWorlds() {
@@ -323,15 +324,25 @@ function renderWorldInfo() {
   $('wNext').disabled = i === W_STATE.list.length - 1;
   $('worlds').style.setProperty('--wacc', m.accent);
   $('worlds').style.setProperty('--wbg', m.bg);
-  $('wChap').textContent = `Capítulo ${i + 1}`;
   $('wName').textContent = `${m.emoji} ${m.name}`;
-  const lv = Math.max(1, Math.min(5, 1 + Math.round((m.hp - 1) / 1.5 * 4)));
+  const nm = isNightmare(m), pct = k => '+' + Math.round((k - 1) * 100) + '%';
+  $('worlds').classList.toggle('nightmare', nm);
+  $('wChap').textContent = nm ? `☠️ Pesadilla · Capítulo ${i + 1}` : `Capítulo ${i + 1}`;
   let bar = '';
-  for (let k = 1; k <= 5; k++) bar += `<i class="${k <= lv ? 'f' + lv : ''}"></i>`;
+  if (nm) {
+    const sk = Math.max(1, Math.min(5, 1 + Math.round((m.hp - 3.2) / 4.8 * 4)));
+    bar = `<span class="mdiff skulls" aria-label="Pesadilla ${sk} de 5">${'💀'.repeat(sk)}</span>`;
+  } else {
+    const lv = Math.max(1, Math.min(5, 1 + Math.round((m.hp - 1) / 1.5 * 4)));
+    for (let k = 1; k <= 5; k++) bar += `<i class="${k <= lv ? 'f' + lv : ''}"></i>`;
+    bar = `<span class="mdiff" aria-label="Dificultad ${lv} de 5">${bar}</span>`;
+  }
   const best = S.best[m.id] || 0;
   $('wInfo').innerHTML = `<p class="wdesc">${esc(m.desc)}</p>` +
-    `<div class="mstats"><span class="mdiff" aria-label="Dificultad ${lv} de 5">${bar}</span>` +
-    `<span class="mchip hp">❤ ${m.hp > 1 ? '+' + Math.round((m.hp - 1) * 100) + '%' : 'Normal'}</span>` +
+    `<div class="mstats">${bar}` +
+    `<span class="mchip hp" title="Vida de los enemigos">❤ ${m.hp > 1 ? pct(m.hp) : 'Normal'}</span>` +
+    (nm ? `<span class="mchip dm" title="Daño de los enemigos">⚔ ${pct(m.dmg)}</span>` : '') +
+    (nm && (m.rate || 1) > 1 ? `<span class="mchip rt" title="Cantidad de enemigos">👾 ${pct(m.rate)}</span>` : '') +
     `<span class="mchip gd">🪙 ×${m.gold}</span></div>` +
     (open
       ? `<div class="wbest">${best ? `⏱ Mejor: <b>${fmtTime(best)}</b>${S.wins[m.id] ? ' · 👑 Superado' : ''}${(S.hwins || {})[m.id] ? ' · 💀' : ''}` : '✨ ¡Nuevo! Sin jugar'}</div>`
@@ -822,7 +833,9 @@ function parseCode(str) {
 }
 
 function renderAccount() {
-  const st = $('accStatus'), badge = $('accBadge');
+  const st = $('accStatus'), badge = $('accBadge'), chip = $('accChipTxt');
+  chip.textContent = Cloud.user ? (cloudErr ? '⚠ ' : '☁️ ') + Cloud.user.name : Cloud.configured ? '👤 Iniciar sesión' : '👤 Cuenta';
+  $('accountBtn').classList.toggle('in', !!Cloud.user);
   $('accLogin').classList.toggle('hidden', !(Cloud.configured && Cloud.ready && !Cloud.user));
   $('accUser').classList.toggle('hidden', !Cloud.user);
   if (!Cloud.configured) {
@@ -835,10 +848,10 @@ function renderAccount() {
     const u = Cloud.user;
     st.innerHTML = `Conectado como <b>${esc(u.name)}</b>` + (u.email && u.email !== u.name ? `<br><small>${esc(u.email)}</small>` : '') +
       '<br>Tu progreso se guarda en la nube automáticamente.';
-    badge.textContent = `☁️ ${u.name}` + (cloudErr ? ' · ⚠ sin sincronizar' : ' · progreso en la nube');
+    badge.textContent = cloudErr ? '⚠ Sin sincronizar con la nube' : '☁️ Progreso guardado en la nube';
   } else {
     st.textContent = 'Inicia sesión para guardar tu progreso en la nube y seguir jugando desde cualquier dispositivo.';
-    badge.textContent = '👤 Sin sesión: el progreso solo se guarda en este dispositivo';
+    badge.textContent = 'Sin sesión: el progreso solo se guarda en este dispositivo';
   }
   if (Cloud.error) { setMsg(Cloud.error, true); Cloud.error = ''; }
   $('saveCode').value = exportCode();

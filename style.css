@@ -714,13 +714,63 @@ h2.p2, b.p2 { color: #c9628f; }
 }
 #playBtn:hover { background: #ffe07e; transform: translateY(-2px); box-shadow: 0 8px 0 var(--night), 0 0 46px rgba(255, 215, 94, .6); }
 #playBtn:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--night), 0 0 30px rgba(255, 215, 94, .4); }
-#menu .row2 button {
-  border-radius: 999px; color: var(--moon);
-  background: rgba(22, 18, 43, .6); border: 1.5px solid rgba(200, 190, 255, .35);
+/* Menú principal ordenado en tres grupos de dos botones, con la cuenta arriba junto al oro. */
+#menu { overflow-y: auto; }
+#menu .tleft { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; margin-right: 8px; }
+#menu .tleft .gold { flex: none; white-space: nowrap; }
+#menu .accChip {
+  margin: 0; min-height: 36px; padding: 6px 14px; border-radius: 999px; font-size: 14px; font-weight: 800;
+  color: var(--moon); background: rgba(22, 18, 43, .55); border: 1.5px solid rgba(200, 190, 255, .3);
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+#menu .accChip.in { border-color: rgba(120, 220, 170, .5); }
+#menu .accChip:hover { background: rgba(58, 50, 112, .75); }
+#menu #bestTime { margin: 0 0 4px; min-height: 0; }
+.mgroups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 14px 0 0; text-align: left; }
+.mgroup h3 {
+  margin: 0 0 6px 4px; font-size: 12px; font-weight: 900; letter-spacing: .08em; text-transform: uppercase;
+  color: rgba(228, 220, 246, .85); text-shadow: 0 1px 4px rgba(10, 8, 26, .9);
+}
+.mtiles { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.mgroup { min-width: 0; }
+#menu .mtile {
+  position: relative; display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0; margin: 0; padding: 10px 12px;
+  border-radius: 16px; text-align: left; color: var(--moon);
+  background: rgba(22, 18, 43, .62); border: 1.5px solid rgba(200, 190, 255, .3);
   backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
   box-shadow: 0 3px 0 rgba(10, 8, 26, .7);
 }
-#menu .row2 button:hover { background: rgba(58, 50, 112, .75); border-color: rgba(220, 210, 255, .6); }
+#menu .mtile:hover { background: rgba(58, 50, 112, .78); border-color: rgba(220, 210, 255, .6); transform: translateY(-2px); }
+#menu .mtile:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(10, 8, 26, .7); }
+.mtile .mi { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; font-size: 22px; background: rgba(255, 255, 255, .08); }
+.mtile .mt { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+.mtile .mt b { font-size: 15px; font-weight: 900; }
+.mtile .mt small { font-size: 12px; font-weight: 600; color: rgba(228, 220, 246, .7); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mtile .fbadge { position: absolute; top: -6px; right: -6px; margin: 0; }
+.mfoot { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; margin-top: 12px; }
+.mfoot .best { margin: 0; }
+#menu .linkBtn {
+  margin: 0; min-height: 36px; padding: 6px 14px; border-radius: 999px; font-size: 14px; font-weight: 800;
+  color: var(--moon); background: none; border: 1.5px solid rgba(200, 190, 255, .3);
+}
+#menu .linkBtn:hover { background: rgba(58, 50, 112, .5); }
+@media (max-width: 600px) {
+  .mgroups { grid-template-columns: 1fr; gap: 8px; }
+  .mtiles { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  #menu .mtile { padding: 8px 10px; gap: 8px; }
+  .mtile .mi { width: 32px; height: 32px; font-size: 19px; }
+  .mtile .mt b { font-size: 14px; }
+  .mtile .mt small { font-size: 11px; }
+}
+@media (max-width: 360px) {
+  .mtile .mt small { display: none; }
+}
+@media (max-height: 500px) and (min-width: 601px) {
+  .mgroups { margin-top: 6px; }
+  #menu .mtile { padding: 6px 10px; }
+  .mtile .mt small { display: none; }
+}
 #menu .best { color: rgba(244, 236, 216, .8); text-shadow: 0 1px 4px rgba(10, 8, 26, .9); }
 #menu .compnote { background: rgba(227, 244, 236, .92); }
 @media (max-height: 500px) {
@@ -956,6 +1006,18 @@ h2::before, h2::after { content: "✦"; font-family: Nunito, sans-serif; font-si
 .mchip { padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 800; }
 .mchip.hp { color: #b2405c; background: rgba(210, 96, 122, .12); }
 .mchip.gd { color: #8a6414; background: #f7ecd0; }
+.mchip.dm { color: #9a2a1a; background: rgba(230, 90, 60, .14); }
+.mchip.rt { color: #5a3aa8; background: rgba(120, 90, 220, .12); }
+.mdiff.skulls { gap: 0; padding: 1px 6px; font-size: 11px; letter-spacing: -1px; background: #2a1420; }
+.mapsHead {
+  grid-column: 1 / -1; margin: 14px 0 2px; padding: 10px 14px; border-radius: 14px; text-align: left;
+  color: #ffe0e0; background: linear-gradient(90deg, #3a0f1c, #1e0d26); border: 1px solid rgba(255, 90, 110, .4);
+}
+.mapsHead b { display: block; font-size: 16px; font-weight: 900; color: #ff8a9a; }
+.mapsHead span { font-size: 13px; color: #f0c8d0; }
+.mapsel.nightmare { background: linear-gradient(180deg, #fff 0%, #fbeef0 100%); border-color: rgba(214, 59, 90, .35); }
+.mapsel.nightmare .nm { color: #8a1f3a; }
+.mapsel.nightmare.on { background: #fbe4ea; }
 .mbest { margin-top: 4px; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; color: var(--text-2); background: var(--accent-soft); }
 .mbest.none { color: var(--text-3); background: transparent; }
 .mapsel .cost.no { margin-top: 4px; padding: 4px 8px; border-radius: 10px; font-size: 12px; background: rgba(210, 96, 122, .1); }
@@ -1259,3 +1321,9 @@ button.wplay.locked { background: #6b6680; color: #ddd; box-shadow: 0 5px 0 #454
 .mcTxt b { font-size: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mcChg { flex: none; font-size: 13px; font-weight: 800; padding: 6px 10px; border-radius: 999px; background: rgba(255, 255, 255, .16); }
 #mapNote { margin: -6px 0 10px; }
+/* Capítulos de pesadilla en el carrusel */
+.worlds.nightmare .wtitle small { color: #fff; background: linear-gradient(180deg, #e0405e, #8a1f3a); box-shadow: 0 3px 0 #4a0f1f; }
+.worlds.nightmare .winfo { background: rgba(40, 6, 16, .55); border-color: rgba(255, 110, 130, .3); }
+.wslide.nightmare .wnum { box-shadow: 0 0 0 3px #ff8a9a, 0 4px 10px rgba(0, 0, 0, .4); }
+.winfo .mchip.dm { color: #ffb3a6; background: rgba(230, 90, 60, .25); }
+.winfo .mchip.rt { color: #d6c8ff; background: rgba(120, 90, 220, .3); }
