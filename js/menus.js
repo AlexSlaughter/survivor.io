@@ -207,21 +207,39 @@ function renderSelect() {
   }
   const mbox = $('maps');
   mbox.innerHTML = '';
-  for (const m of MAPS) {
-    const open = mapUnlocked(m);
+  // De más fácil a más difícil; los mapas de pesadilla (con daño extra) van aparte, al final.
+  const sorted = [...MAPS].sort((a, b) => a.hp - b.hp);
+  let nmHead = false;
+  for (const m of sorted) {
+    const open = mapUnlocked(m), nightmare = (m.dmg || 1) > 1;
+    if (nightmare && !nmHead) {
+      nmHead = true;
+      mbox.insertAdjacentHTML('beforeend', '<div class="mapsHead"><b>☠️ Mapas de pesadilla</b><span>Para cuando lo tienes todo al máximo: más vida, más daño y más enemigos.</span></div>');
+    }
     const b = document.createElement('button');
-    b.className = 'sel mapsel' + (S.map === m.id ? ' on' : '') + (open ? '' : ' locked');
+    b.className = 'sel mapsel' + (S.map === m.id ? ' on' : '') + (open ? '' : ' locked') + (nightmare ? ' nightmare' : '');
     const best = S.best[m.id] || 0;
     const req = m.unlock ? `Sobrevive ${fmtTime(m.unlock.time)} en ${mapById(m.unlock.map).name}` : '';
-    // Dificultad de 1 a 5 según la vida extra de los enemigos (de ×1 a ×2,5).
-    const lv = Math.max(1, Math.min(5, 1 + Math.round((m.hp - 1) / 1.5 * 4)));
+    const pct = k => '+' + Math.round((k - 1) * 100) + '%';
     let bar = '';
-    for (let i = 1; i <= 5; i++) bar += `<i class="${i <= lv ? 'f' + lv : ''}"></i>`;
-    b.title = m.hp > 1 ? `Enemigos +${Math.round((m.hp - 1) * 100)}% vida · Oro ×${m.gold}` : 'Dificultad normal · Oro ×1';
+    if (nightmare) {
+      // Pesadilla: de 1 a 5 calaveras según la vida extra (de ×3 a ×8).
+      const sk = Math.max(1, Math.min(5, 1 + Math.round((m.hp - 3.2) / 4.8 * 4)));
+      bar = `<span class="mdiff skulls" aria-label="Pesadilla ${sk} de 5">${'💀'.repeat(sk)}</span>`;
+    } else {
+      // Dificultad de 1 a 5 según la vida extra de los enemigos (de ×1 a ×2,5).
+      const lv = Math.max(1, Math.min(5, 1 + Math.round((m.hp - 1) / 1.5 * 4)));
+      for (let i = 1; i <= 5; i++) bar += `<i class="${i <= lv ? 'f' + lv : ''}"></i>`;
+      bar = `<span class="mdiff" aria-label="Dificultad ${lv} de 5">${bar}</span>`;
+    }
+    b.title = (m.hp > 1 ? `Enemigos ${pct(m.hp)} vida` : 'Dificultad normal') +
+      (nightmare ? ` · ${pct(m.dmg)} daño · ${pct(m.rate || 1)} enemigos` : '') + ` · Oro ×${m.gold}`;
     b.innerHTML =
       `<div class="nm">${m.name}</div><div class="ds">${m.desc}</div>` +
-      `<div class="mstats"><span class="mdiff" aria-label="Dificultad ${lv} de 5">${bar}</span>` +
-      `<span class="mchip hp">❤ ${m.hp > 1 ? '+' + Math.round((m.hp - 1) * 100) + '%' : 'Normal'}</span>` +
+      `<div class="mstats">${bar}` +
+      `<span class="mchip hp" title="Vida de los enemigos">❤ ${m.hp > 1 ? pct(m.hp) : 'Normal'}</span>` +
+      (nightmare ? `<span class="mchip dm" title="Daño de los enemigos">⚔ ${pct(m.dmg)}</span>` : '') +
+      (nightmare && (m.rate || 1) > 1 ? `<span class="mchip rt" title="Cantidad de enemigos">👾 ${pct(m.rate)}</span>` : '') +
       `<span class="mchip gd">🪙 ×${m.gold}</span></div>` +
       (open ? `<div class="mbest${best ? '' : ' none'}">${best ? `⏱ Mejor: <b>${fmtTime(best)}</b>${S.wins[m.id] ? ' 👑' : ''}${(S.hwins || {})[m.id] ? ' 💀' : ''}` : 'Sin jugar'}</div>`
         : `<div class="cost no">🔒 ${req}</div>`);
@@ -624,7 +642,9 @@ function parseCode(str) {
 }
 
 function renderAccount() {
-  const st = $('accStatus'), badge = $('accBadge');
+  const st = $('accStatus'), badge = $('accBadge'), chip = $('accChipTxt');
+  chip.textContent = Cloud.user ? (cloudErr ? '⚠ ' : '☁️ ') + Cloud.user.name : Cloud.configured ? '👤 Iniciar sesión' : '👤 Cuenta';
+  $('accountBtn').classList.toggle('in', !!Cloud.user);
   $('accLogin').classList.toggle('hidden', !(Cloud.configured && Cloud.ready && !Cloud.user));
   $('accUser').classList.toggle('hidden', !Cloud.user);
   if (!Cloud.configured) {
@@ -637,10 +657,10 @@ function renderAccount() {
     const u = Cloud.user;
     st.innerHTML = `Conectado como <b>${esc(u.name)}</b>` + (u.email && u.email !== u.name ? `<br><small>${esc(u.email)}</small>` : '') +
       '<br>Tu progreso se guarda en la nube automáticamente.';
-    badge.textContent = `☁️ ${u.name}` + (cloudErr ? ' · ⚠ sin sincronizar' : ' · progreso en la nube');
+    badge.textContent = cloudErr ? '⚠ Sin sincronizar con la nube' : '☁️ Progreso guardado en la nube';
   } else {
     st.textContent = 'Inicia sesión para guardar tu progreso en la nube y seguir jugando desde cualquier dispositivo.';
-    badge.textContent = '👤 Sin sesión: el progreso solo se guarda en este dispositivo';
+    badge.textContent = 'Sin sesión: el progreso solo se guarda en este dispositivo';
   }
   if (Cloud.error) { setMsg(Cloud.error, true); Cloud.error = ''; }
   $('saveCode').value = exportCode();

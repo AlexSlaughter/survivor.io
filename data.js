@@ -420,6 +420,38 @@ window.HN_DATA = {
       colors: { slime: '#9fe870', murcielago: '#b0b8d8', espectro: '#7ff0ff', bruto: '#c0c6d8' },
       hp: 2.5, speed: 1.18, gold: 3.3, unlock: { map: 'volcan', time: 420 },
     },
+    // ---------- Mapas de pesadilla: para cuando tienes las mejoras al máximo ----------
+    // dmg: daño de los enemigos (×). rate: cuántos enemigos aparecen (×). Sin ellos valen 1.
+    {
+      id: 'neon', name: 'Ciudad de Neón', emoji: '🌆', desc: 'Calles empapadas bajo letreros que zumban. La horda no duerme.',
+      bg: '#0a0a18', grid: '#1a1636', accent: '#d03a9a', decor: ['neon', 'vent', 'puddle'], ambient: 'rain',
+      colors: { slime: '#3af0d0', murcielago: '#ff4fb8', espectro: '#9a8cff', bruto: '#ffd23a' },
+      hp: 3.2, speed: 1.2, dmg: 1.25, rate: 1.1, gold: 4, unlock: { map: 'luna', time: 420 },
+    },
+    {
+      id: 'pantano', name: 'Pantano Maldito', emoji: '🐸', desc: 'Niebla, juncos y luciérnagas. Lo que sale del lodo no tiene prisa por morir.',
+      bg: '#0a120c', grid: '#16261a', accent: '#5a8a2a', decor: ['reed', 'lily', 'bog'], ambient: 'fireflies',
+      colors: { slime: '#9ad04a', murcielago: '#6a8a5a', espectro: '#c8f0a0', bruto: '#8a6a3a' },
+      hp: 4, speed: 1.22, dmg: 1.4, rate: 1.2, gold: 5, unlock: { map: 'neon', time: 420 },
+    },
+    {
+      id: 'tormenta', name: 'Llanura de la Tormenta', emoji: '⚡', desc: 'Rayos sin descanso y tierra calcinada. Cada paso es una pelea.',
+      bg: '#0c0e16', grid: '#1c2132', accent: '#4a6ad8', decor: ['scorch', 'rod', 'shard'], ambient: 'lightning',
+      colors: { slime: '#7ad0ff', murcielago: '#ffe45a', espectro: '#d8e8ff', bruto: '#6a7aff' },
+      hp: 5, speed: 1.26, dmg: 1.6, rate: 1.3, gold: 6.2, unlock: { map: 'pantano', time: 480 },
+    },
+    {
+      id: 'vacio', name: 'Vacío Estelar', emoji: '🌌', desc: 'Islas de roca flotando entre las estrellas. Aquí la horda nace del vacío.',
+      bg: '#07051a', grid: '#17123a', accent: '#7a3ad8', decor: ['rift', 'obelisk', 'starshard'], ambient: 'motes',
+      colors: { slime: '#c86aff', murcielago: '#5ae0ff', espectro: '#ffffff', bruto: '#ff5ad0' },
+      hp: 6.3, speed: 1.3, dmg: 1.85, rate: 1.4, gold: 7.8, unlock: { map: 'tormenta', time: 540 },
+    },
+    {
+      id: 'caos', name: 'Trono del Caos', emoji: '☄️', desc: 'El fin del mundo. Si lo ganas, nada te queda por demostrar.',
+      bg: '#120406', grid: '#2a0a10', accent: '#d81f2a', decor: ['chain', 'pillar', 'lava'], ambient: 'ash',
+      colors: { slime: '#ff3a3a', murcielago: '#ff7a2a', espectro: '#ffb0a0', bruto: '#ffd23a' },
+      hp: 8, speed: 1.35, dmg: 2.2, rate: 1.5, gold: 10, unlock: { map: 'vacio', time: 600 },
+    },
   ],
 
   // ---------- Equipo ----------
