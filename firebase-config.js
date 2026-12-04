@@ -14,13 +14,7 @@ window.FIREBASE_CONFIG = {
 
 // Servidor TURN (relé de Metered / Open Relay) para cuando la conexión directa entre jugadores
 // no es posible (datos móviles, redes de empresa o universidad...). Sin él, esas conexiones fallan.
-// Pega aquí la contraseña de la credencial (metered.ca → TURN Server → la credencial → Password).
-const TURN_PASSWORD = 'OT7TYl3giiPFOuCb';
-const TURN_USER = 'f2cf11f4d7f3bbf887109b81';
-window.TURN_SERVERS = TURN_PASSWORD.startsWith('PEGA_') ? [] : [
-  { urls: 'stun:stun.relay.metered.ca:80' },
-  { urls: 'turn:global.relay.metered.ca:80', username: TURN_USER, credential: TURN_PASSWORD },
-  { urls: 'turn:global.relay.metered.ca:80?transport=tcp', username: TURN_USER, credential: TURN_PASSWORD },
-  { urls: 'turn:global.relay.metered.ca:443', username: TURN_USER, credential: TURN_PASSWORD },
-  { urls: 'turns:global.relay.metered.ca:443?transport=tcp', username: TURN_USER, credential: TURN_PASSWORD },
-];
+// La credencial ya NO va aquí, porque el repositorio es público: se guarda en Firestore, en el
+// documento config/turn (campos `user` y `pass`), que solo pueden leer los jugadores con cuenta.
+// El juego la descarga al crear o unirse a una sala (ver Cloud.turn en cloud.js y el README).
+// Para pruebas en local se puede seguir poniendo aquí una lista: window.TURN_SERVERS = [ ... ];

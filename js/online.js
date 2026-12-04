@@ -337,7 +337,7 @@ Net.onState = (st, info) => {
     if (Net.role === 'host') { Net.sendTo(slot, myHello()); sendRoster(); }
     else { Net.send(myHello()); lobbyStatus('Conectado. Esperando al anfitrión…'); }
   } else if (st === 'failed') {
-    lobbyStatus(Array.isArray(window.TURN_SERVERS) && window.TURN_SERVERS.length
+    lobbyStatus(Net.hasTurn()
       ? 'No se ha podido conectar. Revisad vuestra conexión a Internet y volved a intentarlo.'
       : 'No se ha podido conectar: vuestras redes no permiten la conexión directa (pasa casi siempre con datos móviles). Probad los dos con wifi, o configurad un servidor TURN (ver README).', true);
   } else if (st === 'error') {
@@ -405,6 +405,7 @@ async function hostRoom() {
   renderLobby();
   showOnly('lobby');
   try {
+    Net.setTurn(await Cloud.turn());
     const code = await Net.host(Cloud.rooms);
     if (!code) return;
     $('lobbyCode').textContent = code;
@@ -430,7 +431,7 @@ async function joinRoom(invited) {
   lobbyStatus('Buscando la sala…');
   renderLobby();
   showOnly('lobby');
-  try { await Net.join(Cloud.rooms, code); }
+  try { Net.setTurn(await Cloud.turn()); await Net.join(Cloud.rooms, code); }
   catch (e) { lobbyStatus(Cloud.message(e), true); }
 }
 
