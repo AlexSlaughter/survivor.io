@@ -204,6 +204,12 @@ Los ajustes se guardan solo en ese dispositivo.
 
 Además del tiempo, el nivel, las bajas y el oro, la pantalla final muestra **el daño que ha hecho cada arma** (y la definitiva y la Cota de Espinas) en barras, con su porcentaje del total. En cooperativo local salen las de los dos jugadores. También avisa de las misiones y los logros completados en esa partida.
 
+### Estrellas, premio diario y partidas con premio
+
+- **⭐ Estrellas por capítulo:** cada isla del mapa da hasta 3 estrellas: sobrevivir 5:00, ganar, y ganar sin usar Renacer (o en Hardcore). Cada estrella tiene su premio (oro, 📦 Cofre de Madera y 🎁 Cofre de Plata; en los mapas de pesadilla, Plata y 💰 Dorado), que se recoge en el mapa de islas. Las islas con premios pendientes muestran 🎁 y el botón Jugar del menú lleva la cuenta. Las estrellas ya conseguidas antes de que existieran se cuentan solas.
+- **📅 Premio diario:** un calendario de 7 días (100, 150, 📦, 250, 300, 🎁 y 💰 el día 7). Sale al entrar si hay premio sin recoger y también desde el botón 📅 del menú. Si te saltas un día, la racha vuelve a empezar.
+- **🔋 Partidas con premio:** las 5 primeras partidas de cada día dan el oro completo; a partir de ahí, la mitad. Las de menos de un minuto no gastan partida. Se ve en el mapa de islas y al terminar cada partida.
+
 ### Mapas
 
 Al pulsar **Jugar** aparece el **mapa de islas**: un carrusel con una isla flotante por mapa (Capítulo 1, 2, 3…), cada una con sus adornos y enemigos. Desliza (o usa las flechas, el ratón o ← →) para cambiar de isla; la del centro muestra su dificultad, su oro y tu mejor tiempo. Las islas bloqueadas salen grises con un candado y dicen qué hay que hacer para abrirlas. Pulsa **⚔️ Jugar** (o toca la isla central) y después eliges personaje y modo; arriba se ve el mapa elegido con un botón para cambiarlo.

@@ -456,7 +456,7 @@ function damagePlayer(p, d) {
   sfx('hurt', 0.15);
   if (p.hp > 0) return;
   if (p.revives > 0) {
-    p.revives--;
+    p.revives--; p.revUsed = true;
     p.hp = p.maxHp * 0.5; p.inv = 2.5;
     query(p.x, p.y, 260, e => { if (!e.boss) hurt(e, 99999, 0, 0, 0, true); });
     for (const b of G.ebullets) b.dead = true;

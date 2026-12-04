@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@600;700;800&family=Nunito:wght@400;600;700;800;900&display=swap">
-  <link rel="stylesheet" href="style.css?v=202612050100">
+  <link rel="stylesheet" href="style.css?v=202612050300">
 </head>
 <body>
   <canvas id="game"></canvas>
@@ -23,6 +23,15 @@
   <div id="chestPops"></div>
   <div id="inviteCard" class="hidden" role="alert"></div>
   <div id="countdown" class="hidden" aria-live="assertive"></div>
+  <!-- Calendario de entrada: un premio por cada día seguido -->
+  <div id="calendar" class="hidden" role="dialog" aria-modal="true" aria-labelledby="calTitle">
+    <div class="ntBox calBox">
+      <h2 id="calTitle">📅 Premio diario</h2>
+      <div id="calGrid" class="calGrid"></div>
+      <p id="calInfo" class="sub"></p>
+      <div class="actions"><button id="calClose">Cerrar</button><button id="calClaim" class="primary">Recoger</button></div>
+    </div>
+  </div>
   <!-- Aviso importante (compensación o reajuste de precios): se queda hasta pulsar «Entendido» -->
   <div id="notice" class="hidden" role="dialog" aria-modal="true" aria-labelledby="noticeTitle">
     <div class="ntBox">
@@ -43,12 +52,13 @@
         <span class="toggles">
           <button class="tgl" data-t="sfx" aria-label="Efectos de sonido"></button>
           <button class="tgl" data-t="music" aria-label="Música"></button>
+          <button id="calBtn" class="tgl calBtn" aria-label="Premio diario" title="Premio diario">📅</button>
           <button class="tgl cfgBtn" aria-label="Ajustes" title="Ajustes">⚙️</button>
         </span>
       </div>
       <h1>Horda<br><span>Nocturna</span></h1>
       <p class="tag">Sobrevive 10 minutos y derrota al <b>Rey del Abismo</b>.</p>
-      <button id="playBtn" class="primary big">Jugar</button>
+      <button id="playBtn" class="primary big">Jugar <span id="playBadge" class="fbadge hidden" title="Premios de estrellas por recoger"></span></button>
       <p id="bestTime" class="best"></p>
       <nav class="mgroups" aria-label="Menú">
         <section class="mgroup">
@@ -244,7 +254,7 @@
     <div class="wsky" aria-hidden="true"></div>
     <div class="wtop">
       <button id="wBack" class="wround" aria-label="Volver">‹</button>
-      <span class="gold">🪙 <b class="goldAmt">0</b></span>
+      <span class="wtopR"><span id="wStarsTot" class="wpill"></span><span class="gold">🪙 <b class="goldAmt">0</b></span></span>
     </div>
     <div class="wtitle"><small id="wChap">Capítulo 1</small><h2 id="wName"></h2></div>
     <div class="wstage">
@@ -255,6 +265,7 @@
     <div id="wDots" class="wdots"></div>
     <div id="wInfo" class="winfo"></div>
     <button id="wPlay" class="primary big wplay">⚔️ Jugar</button>
+    <p id="wDaily" class="wdaily"></p>
   </div>
 
   <!-- Selección de personaje (después de elegir la isla) -->
@@ -411,22 +422,23 @@
   </div>
 
   <script src="firebase-config.js?v=202611300002"></script>
-  <script src="cloud.js?v=202612050100"></script>
+  <script src="cloud.js?v=202612050300"></script>
   <script src="net.js?v=202612031200"></script>
-  <script src="data.js?v=202612050100"></script>
-  <script src="audio.js?v=202612050100"></script>
+  <script src="data.js?v=202612050300"></script>
+  <script src="audio.js?v=202612050300"></script>
   <!-- El juego: scripts clásicos que comparten el ámbito global, en este orden (ver js/nucleo.js). -->
-  <script src="js/nucleo.js?v=202612050100"></script>
-  <script src="js/partida.js?v=202612050100"></script>
-  <script src="js/armas.js?v=202612050100"></script>
-  <script src="js/enemigos.js?v=202612050100"></script>
-  <script src="js/dibujo.js?v=202612050100"></script>
-  <script src="js/ultis.js?v=202612050100"></script>
-  <script src="js/menus.js?v=202612050100"></script>
-  <script src="js/online.js?v=202612050100"></script>
-  <script src="js/flujo.js?v=202612050100"></script>
-  <script src="js/progreso.js?v=202612050100"></script>
-  <script src="js/fin.js?v=202612050100"></script>
-  <script src="js/inicio.js?v=202612050100"></script>
+  <script src="js/nucleo.js?v=202612050300"></script>
+  <script src="js/partida.js?v=202612050300"></script>
+  <script src="js/armas.js?v=202612050300"></script>
+  <script src="js/enemigos.js?v=202612050300"></script>
+  <script src="js/dibujo.js?v=202612050300"></script>
+  <script src="js/ultis.js?v=202612050300"></script>
+  <script src="js/menus.js?v=202612050300"></script>
+  <script src="js/online.js?v=202612050300"></script>
+  <script src="js/flujo.js?v=202612050300"></script>
+  <script src="js/progreso.js?v=202612050300"></script>
+  <script src="js/premios.js?v=202612050300"></script>
+  <script src="js/fin.js?v=202612050300"></script>
+  <script src="js/inicio.js?v=202612050300"></script>
 </body>
 </html>

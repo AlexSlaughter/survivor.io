@@ -29,14 +29,17 @@ function recordRun(win, t, map, base, goldMult, bossKills = 0, hard = false, run
   if (win) S.wins[map.id] = (S.wins[map.id] || 0) + 1;
   if (win && hard) { S.hwins = S.hwins || {}; S.hwins[map.id] = (S.hwins[map.id] || 0) + 1; }
   // Los extras de oro (Codicia, objetos, personaje) se suman, pero como mucho doblan lo ganado.
-  const earned = Math.round(base * map.gold * Math.min(GOLD_MULT_MAX, goldMult) * (hard ? HARDCORE.gold : 1));
+  // Partidas con premio: las primeras del día dan el oro completo; después, la mitad.
+  const daily = useDailyRun(t);
+  const earned = Math.round(base * map.gold * Math.min(GOLD_MULT_MAX, goldMult) * (hard ? HARDCORE.gold : 1) * daily.factor);
+  const stars = awardStars(map, win, t, hard, run ? run.noRevive : false);
   S.gold += earned;
   // En Sin Fin salen muchos jefes: como mucho cuentan 8 para los cofres.
   const loot = rollChests(Math.min(8, bossKills), win, hard);
   const prog = run ? applyRun(run, earned) : { missions: [], achs: [] };
   save();
   if (run) submitScore(run);
-  return { earned, record, endRecord, loot, prog, newMaps: MAPS.filter(m => lockedBefore.includes(m.id) && mapUnlocked(m)) };
+  return { earned, record, endRecord, loot, prog, daily, stars, map, newMaps: MAPS.filter(m => lockedBefore.includes(m.id) && mapUnlocked(m)) };
 }
 
 // Daño hecho por cada arma de un jugador: [[id, daño, evolucionada], ...] de mayor a menor.
@@ -76,7 +79,11 @@ function showEnd(win, title, info, r, extra) {
   const stat = (ic, val, lb, badge) =>
     `<div class="estat"><span class="eic">${ic}</span><b>${val}</b><small>${lb}</small>${badge ? `<span class="ebadge">${badge}</span>` : ''}</div>`;
   const rewards = [
+    ...(r.stars || []).map(i => ['star', '⭐', `¡Estrella ${i + 1} en ${r.map.name}!`, `${STAR_INFO[i]} · recoge su premio en el mapa de islas`]),
     ...r.newMaps.map(m => ['map', m.emoji, `¡Nuevo mapa: ${m.name}!`, 'Ya puedes jugarlo']),
+    ...(r.daily ? [r.daily.factor < 1
+      ? ['daily low', '🪫', 'Sin partidas con premio hoy', `Oro a la mitad · mañana tienes ${DAILY_RUNS} más`]
+      : ['daily', '🔋', `Partida con premio (${r.daily.used}/${DAILY_RUNS} hoy)`, r.daily.counted ? 'Oro completo' : 'Oro completo · las de menos de 1 minuto no gastan partida']] : []),
     ...(r.loot || []).map(c => ['chest', c.icon, c.name, 'Ábrelo gratis en 🎒 Equipo → Cofres']),
     ...(r.hard ? [['hard', '💀', 'Modo Hardcore', `Oro ×${HARDCORE.gold}`]] : []),
     ...(r.endless ? [['endless', '♾️', 'Modo Sin Fin', r.endRecord ? '¡Nuevo récord de supervivencia!' : `Tu récord: ${fmtTime((S.st || {}).endBest || r.t)}`]] : []),
@@ -115,7 +122,7 @@ function runSummary(win, ps) {
     win, time: G.time, map: G.map.id, hard: !!G.hard, endless: !!G.endless, coop: !!G.coop,
     kills: G.kills, bossKills: G.bossKills, killsBy: G.killsBy,
     level: best(p => p.level), evos: best(p => p.evos || 0), noHit: best(p => p.firstHit ?? G.time),
-    char: ps[0].ch.id,
+    char: ps[0].ch.id, noRevive: ps.every(p => !p.revUsed),
   };
 }
 

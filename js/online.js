@@ -268,6 +268,8 @@ function guestEnd(m) {
     win: !!m.win, time, map: map.id, hard: !!m.hard, endless: !!m.endless, coop: true,
     kills: Math.floor(num(m.kills, 1e7)), bossKills, killsBy, level, evos: at('evos', 20), noHit: at('noHit', 36000),
     char: S.char,
+    // Sin Renacer: si al terminar le quedan todos los que tenía (en Hardcore no hay).
+    noRevive: (() => { const me = G.players[G.localIdx]; return !!me && me.revives >= (m.hard ? 0 : upLvl('renacer')); })(),
   };
   const r = recordRun(!!m.win, time, map, base, 1 + 0.06 * upLvl('codicia') + (gearStats(myGear()).st.gold || 0), bossKills, !!m.hard, run);
   r.hard = !!m.hard; r.endless = !!m.endless;
