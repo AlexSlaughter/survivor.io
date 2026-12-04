@@ -7,13 +7,17 @@
  * después, la partida va directamente de un navegador a otro.
  */
 window.Net = (() => {
-  // STUN para la conexión directa y, si se configura (window.TURN_SERVERS en firebase-config.js),
-  // un servidor TURN que hace de relé cuando alguna de las redes no permite conexión directa.
-  const ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }]
-    .concat(Array.isArray(window.TURN_SERVERS) ? window.TURN_SERVERS : []);
+  // STUN para la conexión directa y, si hay, un servidor TURN que hace de relé cuando alguna de las
+  // redes no permite conexión directa. El TURN llega de Firestore con Net.setTurn (ver Cloud.turn)
+  // o, para pruebas en local, de window.TURN_SERVERS en firebase-config.js.
+  const STUN = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }];
+  let turn = Array.isArray(window.TURN_SERVERS) ? window.TURN_SERVERS : [];
+  let ICE = STUN.concat(turn);
   const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const SLOTS = ['1', '2', '3'];
   const N = { role: null, code: null, slot: null, onMessage: null, onState: null };
+  N.setTurn = list => { if (Array.isArray(list) && list.length) { turn = list; ICE = STUN.concat(turn); } };
+  N.hasTurn = () => turn.length > 0;
   // Anfitrión: una conexión por plaza. Invitado: una sola conexión (con el anfitrión).
   let peers = {};
   let unwatch = null, signal = null, roomLive = false, timeout = 0;
