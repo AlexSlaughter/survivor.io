@@ -541,5 +541,6 @@ function update(dt) {
   for (const a of [G.enemies, G.bullets, G.ebullets, G.gems, G.pickups, G.particles, G.texts, G.effects]) compact(a);
   G.shake = Math.max(0, G.shake - dt * 30);
   Sound.setMode(G.boss ? 'boss' : 'calm');
+  if (state === 'play') for (const p of G.players) autoHealLevels(p);
   if (state === 'play' && G.players.some(p => p.pending > 0 && !p.gone)) openLevelUp();
 }

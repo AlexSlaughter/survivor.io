@@ -607,6 +607,24 @@ function steer(b, dt) {
 Object.assign(W_UPDATE, MAIN_UPDATE);
 
 // ---------- Subida de nivel ----------
+// ¿Le queda alguna mejora por elegir (arma o pasiva nueva, o subir una que ya tiene)?
+function hasUpgrades(p) {
+  if (p.weapons.some(w => !w.evolved && w.lvl < WMAX)) return true;
+  if (p.weapons.length < SLOTS && Object.keys(WEAPONS).some(id => !WEAPONS[id].main && !hasWeapon(p, id))) return true;
+  const owned = Object.keys(p.passives);
+  if (owned.some(id => p.passives[id] < PASSIVES[id].max)) return true;
+  return owned.length < SLOTS && Object.keys(PASSIVES).some(id => !p.passives[id]);
+}
+// Con todo al máximo no se abre el menú: cada nivel ganado cura 40 de vida de golpe.
+function autoHealLevels(p) {
+  if (!(p.pending > 0) || p.gone || p.opts || hasUpgrades(p)) return;
+  const n = p.pending;
+  p.pending = 0;
+  heal(p, 40 * n);
+  addText(p.x, p.y - 42, n > 1 ? `🍖 ×${n}` : '🍖', '#ffd75e');
+  sfx('level');
+}
+
 function buildOptions(p, count) {
   const o = [];
   for (const w of p.weapons) if (!w.evolved && w.lvl < WMAX) o.push({ k: 'w', id: w.id });
@@ -812,7 +830,10 @@ function choose(p, i) {
   applyOption(p, p.opts[i]);
   p.opts = null; p.optsSent = false;
   p.pending--;
-  if (p.pending > 0 && !p.gone) p.opts = buildOptions(p, p.choices);
+  if (p.pending > 0 && !p.gone) {
+    if (hasUpgrades(p)) p.opts = buildOptions(p, p.choices);
+    else autoHealLevels(p);
+  }
   showLevelUp();
 }
 
