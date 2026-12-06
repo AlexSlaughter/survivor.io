@@ -50,7 +50,7 @@ En el menú, **👥 Amigos** (con la sesión iniciada):
 - Al **crear una sala**, debajo de los jugadores aparece la lista de tus amigos con un botón **📨 Invitar**. A tu amigo le sale un aviso arriba («X te invita a su partida online») con **🔗 Unirse**, y entra a la sala con su personaje elegido, sin escribir ningún código.
 - Las invitaciones caducan a los 10 minutos y se retiran solas al empezar la partida o al cerrar la sala. Durante una partida no salen avisos.
 
-Cómo funciona por dentro: el anfitrión se conecta directamente con cada invitado por **WebRTC** (una conexión por plaza). Firebase solo se usa para intercambiar el código de la sala, y esa sala se borra al empezar la partida. El anfitrión simula la partida y envía a cada invitado, unas 15 veces por segundo, solo lo que rodea a su personaje, comprimido y por un canal «rápido» sin reenvíos (como UDP): si se pierde un paquete no se espera, porque el siguiente ya trae datos nuevos. Ocupa unos 30–80 KB/s con la pantalla llena; los avisos y efectos van aparte por un canal fiable. El invitado mueve a su personaje en su propia pantalla, así no nota el retraso. Muchas redes no permiten la conexión directa: casi todos los **datos móviles** (las operadoras comparten una misma IP entre muchos clientes) y ciertas redes de empresa o universidad. En ese caso hace falta un servidor TURN (relé): configúralo en `window.TURN_SERVERS` dentro de `firebase-config.js` (por ejemplo, con el plan gratuito de metered.ca). Sin TURN, jugad conectados a una wifi.
+Cómo funciona por dentro: el anfitrión se conecta directamente con cada invitado por **WebRTC** (una conexión por plaza). Firebase solo se usa para intercambiar el código de la sala, y esa sala se borra al empezar la partida. El anfitrión simula la partida y envía a cada invitado, unas 15 veces por segundo, solo lo que rodea a su personaje, comprimido y por un canal «rápido» sin reenvíos (como UDP): si se pierde un paquete no se espera, porque el siguiente ya trae datos nuevos. Ocupa unos 30–80 KB/s con la pantalla llena; los avisos y efectos van aparte por un canal fiable. El invitado mueve a su personaje en su propia pantalla, así no nota el retraso. Muchas redes no permiten la conexión directa: casi todos los **datos móviles** (las operadoras comparten una misma IP entre muchos clientes) y ciertas redes de empresa o universidad. En ese caso hace falta un servidor TURN (relé), por ejemplo con el plan gratuito de metered.ca: ver [Servidor TURN para el online](#servidor-turn-para-el-online). Sin TURN, jugad conectados a una wifi.
 
 ### Ataque principal (armas)
 
@@ -309,6 +309,16 @@ El juego no incluye servidor propio. Las cuentas usan **Firebase**, el servicio 
 
 Los valores de `firebase-config.js` no son secretos y se pueden subir al repositorio; la seguridad la dan las reglas del paso 5. El plan gratuito de Firebase es de sobra para este juego.
 
+### Servidor TURN para el online
+
+La credencial del TURN **sí es secreta** (con ella cualquiera gasta tu cuota), así que no va en el repositorio, que es público. Se guarda en Firestore y solo la pueden leer los jugadores con cuenta; el juego la descarga al crear o unirse a una sala.
+
+1. En <https://dashboard.metered.ca>, **TURN Server → Credenciales**, crea una credencial nueva (o cambia la contraseña de la que había, porque la anterior quedó publicada en el historial del repositorio).
+2. En la consola de Firebase, **Firestore Database → Datos → Iniciar colección**: id de colección `config`, id de documento `turn`, y dos campos de tipo cadena: `user` (el *Username*) y `pass` (el *Password*). Opcional: `host`, si tu servidor no es `global.relay.metered.ca`.
+3. Publica de nuevo `firestore.rules` (incluye la regla de `config/turn`).
+
+Para probar en local sin Firestore, se puede poner una lista en `window.TURN_SERVERS` dentro de `firebase-config.js`, sin subirla al repositorio.
+
 ## Ejecutar
 
 Abre `index.html` en el navegador, o sirve la carpeta:
@@ -318,6 +328,14 @@ python3 -m http.server 8000
 ```
 
 y visita <http://localhost:8000>.
+
+### Pruebas automáticas
+
+```bash
+node pruebas/pruebas.js
+```
+
+Abren `index.html` en Chromium con Playwright y comprueban: que carga sin errores, partidas simuladas (normal, Modo Jefes y Sin Fin), guardado (`sanitize` y `mergeSaves`), fusión con la nube, que no hay credenciales TURN en el repositorio y una partida online con dos navegadores (la sala se simula en memoria, sin Firebase, pero la conexión WebRTC es real). Necesitan Node y `playwright` con Chromium. Pásalas antes de fusionar un cambio.
 
 Para publicarlo gratis, activa **GitHub Pages** en *Settings → Pages* con esta rama como origen.
 
@@ -331,6 +349,7 @@ Para publicarlo gratis, activa **GitHub Pages** en *Settings → Pages* con esta
 - `net.js`: conexión directa entre jugadores (WebRTC) para el cooperativo online.
 - `firebase-config.js`: configuración de tu proyecto de Firebase.
 - `firestore.rules`: reglas de seguridad de la base de datos.
+- `pruebas/pruebas.js`: pruebas automáticas con Playwright.
 - `sprites/`: dibujos de personajes y enemigos generados con FLUX.1 [schnell] (en Hugging Face y Cloudflare Workers AI), con el fondo quitado y recortados. Si alguno no carga, el juego usa el dibujo hecho con código.
 - `js/`: el juego, repartido en scripts que se cargan **en este orden** desde `index.html` y comparten el ámbito global (lo que declara uno lo ven los siguientes):
 

@@ -93,6 +93,27 @@ window.Cloud = (() => {
   });
 
   // Salas para el cooperativo online: solo guardan la "presentación" WebRTC (oferta y respuesta).
+  // Credencial del servidor TURN (relé para el online): está en Firestore (config/turn) y no en el
+  // repositorio, que es público. Solo la pueden leer los jugadores con cuenta. Se pide una vez.
+  let turnP = null;
+  C.turn = () => {
+    if (!db || !C.user) return Promise.resolve([]);
+    if (!turnP) turnP = fb.getDoc(fb.doc(db, 'config', 'turn')).then(s => {
+      const d = s.exists() ? s.data() : null;
+      if (!d || typeof d.user !== 'string' || typeof d.pass !== 'string' || !d.user || !d.pass) return [];
+      const host = typeof d.host === 'string' && d.host ? d.host : 'global.relay.metered.ca';
+      const c = { username: d.user, credential: d.pass };
+      return [
+        { urls: 'stun:' + host.replace(/^global\.relay/, 'stun.relay') + ':80' },
+        Object.assign({ urls: 'turn:' + host + ':80' }, c),
+        Object.assign({ urls: 'turn:' + host + ':80?transport=tcp' }, c),
+        Object.assign({ urls: 'turn:' + host + ':443' }, c),
+        Object.assign({ urls: 'turns:' + host + ':443?transport=tcp' }, c),
+      ];
+    }).catch(e => { turnP = null; console.warn('TURN: no se pudo leer config/turn', e); return []; });
+    return turnP;
+  };
+
   const room = code => fb.doc(db, 'rooms', code);
   C.rooms = {
     create: (code, data) => fb.setDoc(room(code), Object.assign({}, data, { host: C.user.uid, created: fb.serverTimestamp() })),
