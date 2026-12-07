@@ -676,7 +676,8 @@ h2.p2, b.p2 { color: #c9628f; }
 .compnote { margin: 12px 0 0; padding: 10px 12px; border-radius: 12px; background: #e3f4ec; border: 1px solid #b1dcc6; color: #2f6a4c; font-size: 14px; line-height: 1.45; }
 
 @media (max-width: 480px) {
-  .seg { flex-wrap: nowrap; max-width: 100%; }
+  /* Si no caben, las pestañas pasan a otra línea (con nowrap se salían por los dos lados y la primera no se podía tocar). */
+  .seg { flex-wrap: wrap; max-width: 100%; }
   .seg button { padding: 8px 9px; font-size: 13px; white-space: nowrap; }
 }
 @media (max-width: 360px) {
@@ -1505,3 +1506,83 @@ button.wplay.locked { background: #6b6680; color: #ddd; box-shadow: 0 5px 0 #454
 #fuseGo { margin: 2px 0 0; }
 .fpick { cursor: pointer; }
 .fpick.missing { opacity: .45; }
+
+/* ================= Ajustes responsive (revisión de pantallas pequeñas) ================= */
+/* Menú: en móviles muy estrechos (320 px) el botón de la cuenta se quedaba en «👤 C…». */
+@media (max-width: 360px) {
+  #menu .toggles { gap: 4px; }
+  #menu .tgl { width: 36px; height: 36px; font-size: 16px; }
+  #menu .accChip { padding: 6px 10px; font-size: 13px; }
+  #menu .gold { padding: 6px 10px; }
+}
+
+/* Carrusel de islas: con la lista de estrellas en tres columnas, «📦 Cofre de Madera» se salía de la tarjeta. */
+.wstarRow, .wrw { min-width: 0; }
+@media (max-height: 640px) {
+  .wstarList { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .wstarRow { gap: 4px; padding: 3px 6px; }
+  .wrw { flex: 0 1 auto; white-space: normal; text-align: center; line-height: 1.15; overflow-wrap: anywhere; }
+}
+@media (max-width: 360px) { .wtop .wpill, .wtop .gold { padding: 6px 10px; } }
+
+/* Selección: el nombre del mapa se cortaba («🌲 Bosq…») en móviles de 360 px. */
+@media (max-width: 480px) {
+  .mapchip { gap: 8px; }
+  .mcIsle { width: 58px; }
+  .mcTxt b { font-size: 16px; line-height: 1.15; white-space: normal; overflow-wrap: anywhere; }
+  .mcChg { padding: 5px 8px; font-size: 12px; }
+}
+
+/* Equipo: los cinco huecos en una sola fila (antes el amuleto bajaba solo a otra línea). */
+@media (max-width: 480px) {
+  .eqslots { flex-wrap: nowrap; gap: 5px; }
+  .eqslot { flex: 1 1 0; width: auto; max-width: 64px; min-width: 0; }
+  .eqslot .lb { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+
+/* Avisos (premio diario, reto semanal, aviso): los botones se quedan fijos al pie, como en los paneles,
+   para que en horizontal no queden fuera de la pantalla. */
+.ntBox > .actions {
+  position: sticky; bottom: -14px; z-index: 3;
+  margin: 10px -18px -14px; padding: 12px 18px 14px;
+  background: linear-gradient(rgba(245, 240, 251, 0), var(--panel) 32%);
+}
+@media (max-height: 500px) {
+  .ntBox { padding: 14px 16px 12px; }
+  .ntBox > .actions { bottom: -12px; margin: 6px -16px -12px; padding: 8px 16px 12px; }
+  .ntBox h2 { margin-bottom: 6px; }
+  /* Premio diario en una fila de siete días. */
+  .calGrid { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+  .calDay.big { grid-column: auto; }
+  .calDay { padding: 6px 2px; }
+  .calDay .calIc, .calDay.big .calIc { font-size: 22px; }
+  .calDay b { font-size: 11px; }
+  .wkRules { margin: 6px 0; gap: 4px; }
+  .wkRule { padding: 5px 10px; }
+  .wkIsle { width: 64px; }
+}
+
+/* Subida de nivel con 4 opciones en móvil: tarjetas más compactas para que quepan y se vea «Cambiar opciones». */
+@media (max-width: 480px) and (max-height: 760px) {
+  #choices { gap: 8px; }
+  .card { padding: 16px 10px 10px; gap: 10px; }
+  .card .icon { font-size: 24px; width: 44px; height: 44px; }
+  .card .title { font-size: 16px; }
+  .card .desc { font-size: 13px; margin-top: 2px; }
+  /* «¡Nuevo!» y la barra de niveles en la misma línea. */
+  .card .lvl { margin-right: 6px; vertical-align: middle; }
+  .card .cpips { display: inline-flex; vertical-align: middle; margin: 4px 0 0; }
+  .card .hint { margin-top: 4px; }
+}
+@media (max-height: 500px) {
+  .card .title { font-size: 15px; }
+  .card .desc { line-height: 1.2; }
+}
+
+/* Selección y pausa en móvil: los dos botones del pie en una sola fila (antes «Volver» quedaba suelto encima,
+   tapando las opciones). */
+@media (max-width: 480px) {
+  #select .panel > .actions, #pause .panel > .actions { flex-wrap: nowrap; }
+  #select .panel > .actions button, #pause .panel > .actions button { flex: 1 1 auto; min-width: 0; padding-left: 12px; padding-right: 12px; }
+  #startBtn { font-size: 18px; }
+}
